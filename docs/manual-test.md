@@ -21,6 +21,9 @@ node tools/e2e-polish.mjs      # 润色 → 换语气 → 替换 → 撤回
 
 ## 人工清单
 
+> 夹具页必须经 http 打开（`npm run serve` → http://127.0.0.1:8765/manual.html）。
+> 直接双击 `file://` 打开不会有工具栏——内容脚本只注入 http/https。
+
 ## 入口
 
 - [ ] 划词两个字以上 → 工具栏出现在选区下方 8px，约 100ms 内

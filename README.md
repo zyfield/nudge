@@ -41,7 +41,10 @@ npm test         # 单元测试（vitest + jsdom）
 npm run typecheck
 npm run build    # 产出 dist/
 npm run watch    # 监听构建（本地开发）
+npm run serve    # 本地夹具页 http://127.0.0.1:8765/manual.html
 ```
+
+> 夹具页必须经 http 打开：内容脚本只注入 `http/https`，`file://` 下不会出现工具栏。
 
 设计文档：[docs/design.md](docs/design.md)。手动验收清单：[docs/manual-test.md](docs/manual-test.md)
 与夹具页 [test/manual.html](test/manual.html)。
