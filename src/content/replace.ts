@@ -1,4 +1,5 @@
 import { isCrossBlock } from "./context";
+import { closestEditable } from "./selection";
 
 export type UndoHandle = { undo(): void; rect: DOMRect };
 
@@ -69,10 +70,75 @@ export function replaceInControl(
 }
 
 /**
- * Swap the selected text for `text`, keeping everything needed to undo it.
- * A selection inside one text node is edited in place; anything else is
- * extracted into a fragment held by a span, which `undo` restores.
+ * Insert generated text at a caret. Rich editors (Gmail, Jira) keep their own
+ * model in sync only when the browser's editing command runs, so that is tried
+ * first; a plain text node is the fallback for simple contenteditable hosts.
  */
+export function insertAtRange(range: Range, text: string): UndoHandle | null {
+  if (!range.startContainer.isConnected) return null;
+  if (!range.collapsed) return replaceSelection(range, text);
+
+  const editable = closestEditable(range.startContainer);
+  if (!editable) return null;
+  const rect = range.getBoundingClientRect();
+  const saved = range.cloneRange();
+
+  const contentEditable =
+    editable.getAttribute("contenteditable") !== null &&
+    editable.getAttribute("contenteditable") !== "false";
+  if (contentEditable && typeof document.execCommand === "function") {
+    editable.focus({ preventScroll: true });
+    const selection = window.getSelection();
+    if (selection) {
+      selection.removeAllRanges();
+      selection.addRange(saved);
+      const before = editable.textContent ?? "";
+      let ok = false;
+      try {
+        ok = document.execCommand("insertText", false, text);
+      } catch {
+        ok = false;
+      }
+      if (ok && (editable.textContent ?? "") !== before) {
+        return {
+          rect,
+          undo() {
+            try {
+              document.execCommand("undo");
+            } catch {
+              /* the editor owns its undo stack */
+            }
+          },
+        };
+      }
+    }
+  }
+
+  const node = document.createTextNode(text);
+  saved.insertNode(node);
+  const after = document.createRange();
+  after.setStartAfter(node);
+  after.collapse(true);
+  const selection = window.getSelection();
+  if (selection) {
+    selection.removeAllRanges();
+    selection.addRange(after);
+  }
+  editable.focus({ preventScroll: true });
+
+  const init = { bubbles: true, composed: true, inputType: "insertText", data: text };
+  const event =
+    typeof InputEvent === "function" ? new InputEvent("input", init) : new Event("input", init);
+  editable.dispatchEvent(event);
+
+  return {
+    rect,
+    undo() {
+      if (node.parentNode) node.remove();
+    },
+  };
+}
+
 export function replaceSelection(range: Range, text: string): UndoHandle {
   const rect = range.getBoundingClientRect();
   const start = range.startContainer;

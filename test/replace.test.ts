@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { isReplaceableRange, replaceInControl, replaceSelection } from "../src/content/replace";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { insertAtRange, isReplaceableRange, replaceInControl, replaceSelection } from "../src/content/replace";
 
 function rangeIn(node: Node, start = 0, end?: number): Range {
   const range = document.createRange();
@@ -75,6 +75,96 @@ describe("replaceSelection", () => {
     range.setStart(a!.firstChild!, 0);
     range.setEnd(b!.firstChild!, 3);
     expect(isReplaceableRange(range)).toBe(false);
+  });
+});
+
+describe("insertAtRange", () => {
+  afterEach(() => {
+    delete (document as { execCommand?: unknown }).execCommand;
+  });
+
+  it("inserts at a collapsed range and removes it on undo", () => {
+    document.body.innerHTML = '<div contenteditable="true"><p>Hello world</p></div>';
+    const p = document.querySelector("p")!;
+    const range = document.createRange();
+    range.setStart(p.firstChild!, 5);
+    range.collapse(true);
+
+    const handle = insertAtRange(range, " there");
+    expect(handle).not.toBeNull();
+    expect(p.textContent).toBe("Hello there world");
+
+    handle!.undo();
+    expect(p.textContent).toBe("Hello world");
+  });
+
+  it("inserts at the end of a paragraph", () => {
+    document.body.innerHTML = '<div contenteditable="true"><p>Hello</p></div>';
+    const p = document.querySelector("p")!;
+    const range = document.createRange();
+    range.setStart(p.firstChild!, 5);
+    range.collapse(true);
+
+    const handle = insertAtRange(range, " world")!;
+    expect(p.textContent).toBe("Hello world");
+    handle.undo();
+    expect(p.textContent).toBe("Hello");
+  });
+
+  it("inserts into an empty contenteditable", () => {
+    document.body.innerHTML = '<div contenteditable="true"></div>';
+    const div = document.querySelector("div")!;
+    const range = document.createRange();
+    range.selectNodeContents(div);
+    range.collapse(true);
+
+    const handle = insertAtRange(range, "Draft")!;
+    expect(div.textContent).toBe("Draft");
+    handle.undo();
+    expect(div.textContent).toBe("");
+  });
+
+  it("delegates a non-collapsed range to replaceSelection", () => {
+    document.body.innerHTML = "<p>Hello world</p>";
+    const p = document.querySelector("p")!;
+    const range = document.createRange();
+    range.setStart(p.firstChild!, 0);
+    range.setEnd(p.firstChild!, 5);
+
+    const handle = insertAtRange(range, "Hi")!;
+    expect(p.textContent).toBe("Hi world");
+    handle.undo();
+    expect(p.textContent).toBe("Hello world");
+  });
+
+  it("uses the editing command when the browser supports it", () => {
+    document.body.innerHTML = '<div contenteditable="true">Hello</div>';
+    const div = document.querySelector("div")!;
+    div.focus();
+    const range = document.createRange();
+    range.setStart(div.firstChild!, 5);
+    range.collapse(true);
+
+    const exec = vi.fn((_command: string, _show: boolean, text?: string) => {
+      if (text) div.textContent = `${div.textContent ?? ""}${text}`;
+      return true;
+    });
+    Object.defineProperty(document, "execCommand", { value: exec, configurable: true });
+
+    const handle = insertAtRange(range, " world")!;
+    expect(exec).toHaveBeenCalledWith("insertText", false, " world");
+    handle.undo();
+    expect(exec).toHaveBeenCalledWith("undo");
+  });
+
+  it("refuses a range whose node has been removed", () => {
+    document.body.innerHTML = "<p>Hello</p>";
+    const p = document.querySelector("p")!;
+    const range = document.createRange();
+    range.setStart(p.firstChild!, 5);
+    range.collapse(true);
+    p.remove();
+    expect(insertAtRange(range, "x")).toBeNull();
   });
 });
 

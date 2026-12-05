@@ -1,0 +1,52 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { Toast } from "../src/content/ui/toast";
+
+const rect = {
+  x: 10,
+  y: 20,
+  left: 10,
+  top: 20,
+  right: 110,
+  bottom: 40,
+  width: 100,
+  height: 20,
+  toJSON: () => ({}),
+} as DOMRect;
+
+function makeRoot(): ShadowRoot {
+  const host = document.createElement("div");
+  document.body.append(host);
+  return host.attachShadow({ mode: "open" });
+}
+
+describe("Toast", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("shows the default replace copy", () => {
+    const root = makeRoot();
+    const toast = new Toast();
+    toast.show(root, rect, vi.fn());
+    expect(root.querySelector(".toast")?.textContent).toContain("已替换");
+    toast.dismiss();
+  });
+
+  it("shows a custom label after writing", () => {
+    const root = makeRoot();
+    const toast = new Toast();
+    toast.show(root, rect, vi.fn(), "已插入");
+    expect(root.querySelector(".toast")?.textContent).toContain("已插入");
+    toast.dismiss();
+  });
+
+  it("runs the undo callback and disappears", () => {
+    const root = makeRoot();
+    const toast = new Toast();
+    const undo = vi.fn();
+    toast.show(root, rect, undo);
+    (root.querySelector(".toast button") as HTMLButtonElement).click();
+    expect(undo).toHaveBeenCalledOnce();
+    expect(root.querySelector(".toast")).toBeNull();
+  });
+});

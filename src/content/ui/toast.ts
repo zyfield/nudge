@@ -15,18 +15,18 @@ export class Toast {
     this.dismiss();
   };
 
-  show(root: ShadowRoot, rect: DOMRect, onUndo: () => void): void {
+  show(root: ShadowRoot, rect: DOMRect, onUndo: () => void, label = "已替换"): void {
     this.dismiss();
 
     const node = el("div", "toast");
-    const label = el("span", undefined, "已替换");
+    const labelNode = el("span", undefined, label);
     const undo = el("button", undefined, "撤回");
     undo.type = "button";
     undo.addEventListener("click", () => {
       onUndo();
       this.dismiss();
     });
-    node.append(label, undo);
+    node.append(labelNode, undo);
 
     node.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - 160))}px`;
     node.style.top = `${Math.min(rect.bottom + 10, window.innerHeight - 50)}px`;
