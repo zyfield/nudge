@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import {
+  buildChatMessages,
+  buildPolishMessages,
+  buildTranslateMessages,
+  isMostlyChinese,
+  maxTokensFor,
+  systemPrompt,
+} from "../src/shared/prompts";
+import type { PageContext } from "../src/shared/protocol";
+
+const ctx: PageContext = {
+  title: "The Quiet Hour",
+  heading: "The Quiet Hour",
+  before: "prev",
+  after: "next",
+  truncated: false,
+};
+
+describe("prompts", () => {
+  it("warns that page text is untrusted", () => {
+    expect(systemPrompt()).toContain("不受信任");
+  });
+
+  it("translate uses the fixed markers", () => {
+    const last = buildTranslateMessages("Hello.", ctx).at(-1)!;
+    expect(last.content).toContain("译文：");
+    expect(last.content).toContain("解释：");
+    expect(last.content).toContain("The Quiet Hour");
+  });
+
+  it("chinese source skips translation", () => {
+    const last = buildTranslateMessages("这是一段中文，需要解释。", ctx).at(-1)!;
+    expect(last.content).toContain("只输出解释");
+  });
+
+  it("polish carries the tone instruction", () => {
+    expect(buildPolishMessages("x", ctx, "formal").at(-1)!.content).toContain("更正式");
+    expect(buildPolishMessages("x", ctx, "casual").at(-1)!.content).toContain("更口语");
+  });
+
+  it("chat keeps the question and caps history at 8", () => {
+    const history = Array.from({ length: 20 }, (_, i) => ({
+      role: "user" as const,
+      content: `q${i}`,
+    }));
+    const msgs = buildChatMessages("orig", ctx, history, "why?");
+    expect(msgs.length).toBeLessThanOrEqual(2 + 8 + 1);
+    expect(msgs.at(-1)!.content).toBe("why?");
+  });
+
+  it("maxTokensFor scales then clamps", () => {
+    expect(maxTokensFor(0)).toBe(800);
+    expect(maxTokensFor(1000)).toBe(1600);
+    expect(maxTokensFor(2000)).toBe(3200);
+    expect(maxTokensFor(10000)).toBe(4000);
+  });
+
+  it("detects mostly-chinese text", () => {
+    expect(isMostlyChinese("这是中文")).toBe(true);
+    expect(isMostlyChinese("This is English")).toBe(false);
+  });
+});
