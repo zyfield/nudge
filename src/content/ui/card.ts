@@ -14,7 +14,6 @@ export type CardHandlers = {
   onReplace(): void;
   onRetry(): void;
   onOpenOptions(): void;
-  onCopy(): void;
 };
 
 type Anchor = { x: number; y: number; w: number; h: number };
@@ -304,14 +303,6 @@ export class Card {
     this.addTurn("user", question);
     this.addTurn("assistant", "");
     this.setBusy(true);
-  }
-
-  textContentForCopy(): string {
-    if (this.mode === "polish") return this.polishText;
-    const explanation = this.splitter.explanation;
-    return explanation
-      ? `${this.splitter.translation}\n\n${explanation}`
-      : this.splitter.translation;
   }
 
   appendToLastAnswer(text: string): void {

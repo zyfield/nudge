@@ -188,9 +188,10 @@ def icon_brand(p, cx, cy, sz, color):
     p.circle(cx + (26 - 16) * k, cy + (8 - 16) * k, 4 * k, fill=color)
 
 # ---------- composite parts ----------
-def toolbar(p, x, y, hover=None, active=None, dark=False, scale=1.0, shadow=True):
-    b = 30 * scale; pad = 3 * scale; gap = 2 * scale; sep_m = 3 * scale
-    w = pad + b + gap + b + gap + sep_m + 1 + sep_m + b + pad
+def toolbar(p, x, y, hover=None, active=None, dark=False, scale=1.0, shadow=True, buttons=2):
+    b = 30 * scale; pad = 3 * scale; gap = 2 * scale
+    n = 1 if buttons <= 1 else 2
+    w = pad + n * b + (n - 1) * gap + pad
     h = b + pad * 2
     if shadow:
         p.shadow(x, y, w, h, 10 * scale, alpha=(60 if dark else 34), blur=7 * scale, dy=3 * scale)
@@ -201,17 +202,11 @@ def toolbar(p, x, y, hover=None, active=None, dark=False, scale=1.0, shadow=True
     col = (DARK_TX if dark else (60, 64, 67))
     hi = (255, 255, 255) if dark else (17, 17, 17)
     hovbg = (51, 54, 58) if dark else HAIR
-    for i, fn in enumerate((icon_languages, icon_wand)):
+    for i, fn in enumerate((icon_languages, icon_wand)[:n]):
         bx = cx + i * (b + gap)
         if (hover == i) or (active == i):
             p.rrect(bx, y + pad, b, b, 7 * scale, fill=hovbg)
         fn(p, bx + b / 2, y + pad + b / 2, 18 * scale, hi if (hover == i or active == i) else col)
-    sx = cx + 2 * (b + gap) + sep_m
-    p.rect(sx, y + (h - 16 * scale) / 2, 1, 16 * scale, (DARK_LN if dark else (232, 234, 237)))
-    bx = sx + 1 + sep_m
-    if hover == 2:
-        p.rrect(bx, y + pad, b, b, 7 * scale, fill=hovbg)
-    icon_ellipsis(p, bx + b / 2, y + pad + b / 2, 18 * scale, hi if hover == 2 else col)
     return w, h
 
 def card_translate(p, x, y, w=404, dark=False, alpha_bg=None):

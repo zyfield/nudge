@@ -17,8 +17,13 @@ function rect(x: number, y: number, w: number, h: number): DOMRect {
 
 describe("toolbarPlacement", () => {
   it("places the toolbar 8px under a selection with room", () => {
-    const p = toolbarPlacement(rect(100, 100, 200, 20), 1200, 800);
+    const p = toolbarPlacement(rect(100, 100, 200, 20), 1200, 800, 107);
     expect(p).toEqual({ x: 146, y: 128, side: "below" });
+  });
+
+  it("centers a narrow toolbar (translate only) on the selection", () => {
+    const p = toolbarPlacement(rect(100, 100, 200, 20), 1200, 800, 36);
+    expect(p).toEqual({ x: 182, y: 128, side: "below" });
   });
 
   it("flips above when the bottom is tight", () => {
@@ -26,8 +31,8 @@ describe("toolbarPlacement", () => {
   });
 
   it("clamps to the right edge", () => {
-    const p = toolbarPlacement(rect(1100, 100, 60, 20), 1200, 800);
-    expect(p.x + 107).toBeLessThanOrEqual(1192);
+    const p = toolbarPlacement(rect(1100, 100, 60, 20), 1200, 800, 68);
+    expect(p.x + 68).toBeLessThanOrEqual(1192);
   });
 
   it("clamps to the left edge", () => {

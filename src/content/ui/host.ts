@@ -34,7 +34,7 @@ const CSS = `
 .tbtn.active { background: var(--press); color: var(--ink); }
 .tbtn:disabled { opacity: .38; cursor: default; }
 .tbtn:disabled:hover { background: transparent; color: var(--muted); }
-.tsep { width: 1px; height: 16px; background: var(--line); margin: 0 3px; }
+.tbtn[hidden] { display: none; }
 
 .tip {
   position: fixed; transform: translate(-50%, -100%);
@@ -113,17 +113,6 @@ const CSS = `
   box-shadow: 0 6px 18px rgba(0,0,0,.25); pointer-events: auto;
 }
 .toast button { border: 0; background: transparent; color: #8ab4f8; font-size: 12px; font-weight: 600; cursor: pointer; padding: 0; }
-
-.menu {
-  position: fixed; min-width: 128px; padding: 4px; background: var(--surface);
-  border: 1px solid var(--line); border-radius: 9px; box-shadow: var(--shadow-sm);
-  pointer-events: auto;
-}
-.menu button {
-  display: block; width: 100%; text-align: left; border: 0; background: transparent;
-  color: var(--ink); font-size: 12.5px; padding: 7px 12px; border-radius: 6px; cursor: pointer;
-}
-.menu button:hover { background: var(--hover); }
 `;
 
 export type Overlay = { host: HTMLElement; root: ShadowRoot };
@@ -182,8 +171,6 @@ export const PATHS = {
     '<path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/>',
   wand:
     '<path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/>',
-  ellipsis:
-    '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
   arrowUp: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
   brand: '<rect x="2" y="14" width="20" height="6" rx="3" fill="currentColor"/><circle cx="26" cy="8" r="4" fill="currentColor"/>',
 } as const;

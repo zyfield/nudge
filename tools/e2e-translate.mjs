@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import {
   Cdp, EXTENSION_ID, OUT, ROOT, evaluate, json, openPage, screenshot, seedKey,
-  selectParagraph, sleep, serve, waitFor, waitForStableText,
+  selectParagraph, sleep, serve, toolbarButtons, waitFor, waitForStableText,
 } from "./e2e-lib.mjs";
 
 async function main() {
@@ -37,6 +37,16 @@ async function main() {
 
   const selected = await evaluate(tab, selectParagraph(1));
   await sleep(400);
+
+  // Read-only text offers translation only — no polish, no 「更多」.
+  const bar = await evaluate(tab, toolbarButtons);
+  const labels = bar.buttons.filter((button) => button.visible).map((button) => button.label);
+  if (labels.length !== 1 || labels[0] !== "翻译并解释") {
+    throw new Error(`read-only toolbar wrong: ${JSON.stringify(bar)}`);
+  }
+  if (await evaluate(tab, `!!document.getElementById("nudge-host")?.shadowRoot?.querySelector(".tsep")`)) {
+    throw new Error("old separator is still rendered");
+  }
 
   const cardText = () => evaluate(tab, `
     (() => {

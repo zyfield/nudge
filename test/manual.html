@@ -11,6 +11,11 @@
     pre { background: #f7f8f9; padding: 12px; border-radius: 8px; overflow-x: auto; }
     .dark { background: #17181a; color: #e8eaed; padding: 20px; border-radius: 10px; }
     .hint { font: 13px/1.6 system-ui, sans-serif; color: #5f6368; background: #f4f5f6; padding: 12px 14px; border-radius: 8px; }
+    textarea, input[type="text"] {
+      width: 100%; font: 16px/1.6 Georgia, "Times New Roman", serif; color: #2a2c2f;
+      padding: 10px 12px; border: 1px solid #ddd; border-radius: 8px;
+    }
+    #editable-block { border: 1px dashed #ddd; border-radius: 8px; padding: 4px 16px; }
   </style>
 </head>
 <body>
@@ -48,7 +53,7 @@
   <pre><code>const attention = await fetch("/feed");
 for (const item of attention) { scroll(item); }</code></pre>
 
-  <h2>6 · 超长段落（> 2000 字符：润色应被禁用）</h2>
+  <h2>6 · 超长段落（> 2000 字符；只读，只有翻译）</h2>
   <p id="long"></p>
 
   <h2>7 · 深色区块（卡片应跟随深色）</h2>
@@ -57,9 +62,23 @@ for (const item of attention) { scroll(item); }</code></pre>
        offers thirty seconds of motion.</p>
   </div>
 
-  <h2>8 · 跨块选区（替换应置灰）</h2>
-  <p>Select from this paragraph…</p>
-  <p>…all the way into this one, then try “润色并替换”.</p>
+  <h2>8 · 可编辑跨块选区（替换应置灰）</h2>
+  <div id="editable-block" contenteditable="true">
+    <p>Select from this paragraph…</p>
+    <p>…all the way into this one, then try “润色并替换”.</p>
+  </div>
+
+  <h2>9 · 可编辑 textarea（翻译 + 润色）</h2>
+  <p class="hint">选中一句话 → 工具栏应有两个按钮；润色后点「替换」写回这个框。</p>
+  <textarea id="editable-area" rows="4">The premise is flattering. It assumes the mind is a muscle that has simply gone slack, and that a firmer grip will restore it.</textarea>
+
+  <h2>10 · 可编辑 contenteditable（翻译 + 润色）</h2>
+  <div id="editable-box" contenteditable="true">
+    <p>Every few months a new app promises to give you your attention back.</p>
+  </div>
+
+  <h2>11 · 单行输入框（翻译 + 润色）</h2>
+  <input id="editable-line" type="text" value="Every few months a new app promises to give you your attention back.">
 
   <script>
     const long = document.getElementById("long");

@@ -23,7 +23,6 @@ function makeCard(): Card {
     onReplace: vi.fn(),
     onRetry: vi.fn(),
     onOpenOptions: vi.fn(),
-    onCopy: vi.fn(),
   });
   document.body.append(card.el);
   return card;

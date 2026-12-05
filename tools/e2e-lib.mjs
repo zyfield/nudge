@@ -180,6 +180,37 @@ export const selectParagraph = (index) => `
   })()
 `;
 
+/** Select characters [start, end) inside an input or textarea. */
+export const selectInControl = (id, start, end) => `
+  (() => {
+    const el = document.getElementById(${JSON.stringify(id)});
+    if (!el) return null;
+    el.focus();
+    el.setSelectionRange(${start}, ${end});
+    document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, composed: true }));
+    return el.value.slice(${start}, ${end});
+  })()
+`;
+
+/** Buttons of the floating toolbar with their real visibility. */
+export const toolbarButtons = `
+  (() => {
+    const host = document.getElementById("nudge-host");
+    const bar = host?.shadowRoot?.querySelector(".toolbar");
+    if (!bar) return { display: "missing", buttons: [] };
+    return {
+      display: getComputedStyle(bar).display,
+      width: Math.round(bar.getBoundingClientRect().width),
+      buttons: [...bar.querySelectorAll(".tbtn")].map((b) => ({
+        label: b.getAttribute("aria-label"),
+        visible: !b.hidden && getComputedStyle(b).display !== "none",
+        disabled: b.disabled,
+      })),
+    };
+  })()
+`;
+
+
 export const clickToolbar = (index) => `
   (() => {
     const host = document.getElementById("nudge-host");

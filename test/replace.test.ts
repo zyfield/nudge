@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isReplaceableRange, replaceSelection } from "../src/content/replace";
+import { isReplaceableRange, replaceInControl, replaceSelection } from "../src/content/replace";
 
 function rangeIn(node: Node, start = 0, end?: number): Range {
   const range = document.createRange();
@@ -75,5 +75,59 @@ describe("replaceSelection", () => {
     range.setStart(a!.firstChild!, 0);
     range.setEnd(b!.firstChild!, 3);
     expect(isReplaceableRange(range)).toBe(false);
+  });
+});
+
+const box = (): DOMRect =>
+  ({
+    x: 0,
+    y: 0,
+    left: 0,
+    top: 0,
+    width: 100,
+    height: 30,
+    right: 100,
+    bottom: 30,
+    toJSON: () => ({}),
+  }) as DOMRect;
+
+describe("replaceInControl", () => {
+  it("replaces inside a textarea and puts the original back", () => {
+    document.body.innerHTML = "<textarea>Hello world</textarea>";
+    const area = document.querySelector("textarea")!;
+    const handle = replaceInControl(area, 0, 5, "Hello", "Hi", box());
+    expect(handle).not.toBeNull();
+    expect(area.value).toBe("Hi world");
+    expect(area.selectionStart).toBe(2);
+
+    handle!.undo();
+    expect(area.value).toBe("Hello world");
+    expect(area.selectionStart).toBe(0);
+    expect(area.selectionEnd).toBe(5);
+  });
+
+  it("works inside a text input", () => {
+    document.body.innerHTML = '<input type="text" value="Hello world">';
+    const input = document.querySelector("input")!;
+    const handle = replaceInControl(input, 6, 11, "world", "there", box());
+    expect(input.value).toBe("Hello there");
+    handle!.undo();
+    expect(input.value).toBe("Hello world");
+  });
+
+  it("refuses when the control changed since the selection", () => {
+    document.body.innerHTML = "<textarea>Hello world</textarea>";
+    const area = document.querySelector("textarea")!;
+    area.value = "Something else";
+    expect(replaceInControl(area, 0, 5, "Hello", "Hi", box())).toBeNull();
+  });
+
+  it("does not undo over edits made after the replace", () => {
+    document.body.innerHTML = "<textarea>Hello world</textarea>";
+    const area = document.querySelector("textarea")!;
+    const handle = replaceInControl(area, 0, 5, "Hello", "Hi", box())!;
+    area.value = "Hi world, edited";
+    handle.undo();
+    expect(area.value).toBe("Hi world, edited");
   });
 });

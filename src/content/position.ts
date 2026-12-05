@@ -1,6 +1,7 @@
 export type Placement = { x: number; y: number; side: "below" | "above" };
 
-export const TOOLBAR_W = 107;
+/** Fallback width: two 30px buttons, 2px gap, 3px padding on each side. */
+export const TOOLBAR_W = 68;
 export const TOOLBAR_H = 36;
 const TOOLBAR_GAP = 8;
 const CARD_GAP = 14;
@@ -10,11 +11,16 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), Math.max(min, max));
 }
 
-export function toolbarPlacement(rect: DOMRect, viewportWidth: number, viewportHeight: number): Placement {
+export function toolbarPlacement(
+  rect: DOMRect,
+  viewportWidth: number,
+  viewportHeight: number,
+  width: number = TOOLBAR_W,
+): Placement {
   const x = clamp(
-    Math.floor(rect.left + rect.width / 2 - TOOLBAR_W / 2),
+    Math.floor(rect.left + rect.width / 2 - width / 2),
     EDGE,
-    viewportWidth - TOOLBAR_W - EDGE,
+    viewportWidth - width - EDGE,
   );
   const below = rect.bottom + TOOLBAR_GAP;
   if (below + TOOLBAR_H <= viewportHeight - EDGE) {

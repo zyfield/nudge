@@ -1,11 +1,11 @@
 import { extractContext, isCrossBlock } from "./context";
 import { canReplace } from "./card-state";
 import { ChatSession } from "./chat-session";
-import { isReplaceableRange, replaceSelection } from "./replace";
+import { isReplaceableRange, replaceInControl, replaceSelection } from "./replace";
 import { Toast } from "./ui/toast";
-import { captureSelection, type SelectionInfo } from "./selection";
+import { captureSelection, selectionRect, type SelectionInfo } from "./selection";
 import { Card } from "./ui/card";
-import { ensureHost, el, setTheme } from "./ui/host";
+import { ensureHost, setTheme } from "./ui/host";
 import { themeFor } from "./ui/theme";
 import { Toolbar } from "./ui/toolbar";
 import type { Request, Response, Tone } from "../shared/protocol";
@@ -18,14 +18,12 @@ let activeId: string | null = null;
 let keepalive: number | undefined;
 let debounce: number | undefined;
 let lastRequest: Request | null = null;
-let menu: HTMLDivElement | null = null;
 const session = new ChatSession();
 let answer = "";
 
 const toolbar = new Toolbar({
   onTranslate: () => startTranslate(),
   onPolish: () => startPolish(null),
-  onMore: (rect) => openMenu(rect),
 });
 
 const card = new Card({
@@ -35,7 +33,6 @@ const card = new Card({
   onReplace: () => replaceWithResult(),
   onRetry: () => retry(),
   onOpenOptions: () => void chrome.runtime.sendMessage({ kind: "open_options" }),
-  onCopy: () => void copyResult(),
 });
 
 overlay.root.append(toolbar.el, card.el);
@@ -52,6 +49,10 @@ function themeNow(): void {
   setTheme(themeFor(background === "rgba(0, 0, 0, 0)" ? "" : background));
 }
 
+function capsFor(selection: SelectionInfo): { editable: boolean; canPolish: boolean } {
+  return { editable: selection.editable, canPolish: selection.text.length <= 2000 };
+}
+
 function refresh(): void {
   const selection = captureSelection(overlay.root);
   if (!selection) {
@@ -65,7 +66,7 @@ function refresh(): void {
   }
   current = selection;
   themeNow();
-  toolbar.show(selection.rect, { canPolish: selection.text.length <= 2000 });
+  toolbar.show(selection.rect, capsFor(selection));
 }
 
 function ensuredPort(): chrome.runtime.Port {
@@ -126,20 +127,31 @@ function send(request: Request): void {
   startKeepalive();
 }
 
+function contextRange(selection: SelectionInfo): Range {
+  if (selection.control) {
+    const range = document.createRange();
+    range.selectNode(selection.control.control);
+    return range;
+  }
+  return selection.range as Range;
+}
+
 function selectionPayload(): { text: string; context: ReturnType<typeof extractContext> } | null {
   if (!current) return null;
-  if (!current.range.startContainer.isConnected) return null;
-  context = extractContext(current.range);
+  if (!selectionRect(current)) return null;
+  context = extractContext(contextRange(current));
   return { text: current.text, context };
 }
 
 function openCard(mode: "translate" | "polish"): boolean {
   if (!current) return false;
   const anchor = toolbar.anchor;
-  if (!anchor) return false;
+  const rect = selectionRect(current);
+  if (!anchor || !rect) return false;
+  current.rect = rect;
   session.reset();
   answer = "";
-  card.open(mode, current.text, current.range.getBoundingClientRect(), anchor);
+  card.open(mode, current.text, rect, anchor);
   return true;
 }
 
@@ -200,7 +212,7 @@ function onMessage(response: Response): void {
       if (lastRequest?.kind === "polish" && current) {
         card.setReplaceEnabled(
           canReplace({
-            crossBlock: isCrossBlock(current.range),
+            crossBlock: current.control ? false : !current.range || isCrossBlock(current.range),
             chars: current.text.length,
             finish: response.finish,
           }),
@@ -233,57 +245,28 @@ function retry(): void {
 }
 
 function replaceWithResult(): void {
-  if (!current || lastRequest?.kind !== "polish") return;
+  if (!current || !current.editable || lastRequest?.kind !== "polish") return;
   if (lastRequest.text !== current.text) return;
-  if (!current.range.startContainer.isConnected) return;
-  if (!isReplaceableRange(current.range)) return;
   const text = card.resultText;
   if (!text.trim()) return;
+  const rect = selectionRect(current);
+  if (!rect) return;
 
-  const handle = replaceSelection(current.range, text);
+  const handle = current.control
+    ? replaceInControl(current.control.control, current.control.start, current.control.end, current.text, text, rect)
+    : current.range && isReplaceableRange(current.range)
+      ? replaceSelection(current.range, text)
+      : null;
+  if (!handle) return;
+
   toast.show(overlay.root, handle.rect, () => handle.undo());
   closeCard(true);
   toolbar.hide();
 }
 
-async function copyResult(): Promise<void> {
-  const text = card.textContentForCopy();
-  if (!text) return;
-  try {
-    await navigator.clipboard.writeText(text);
-  } catch {
-    /* ignore */
-  }
-  closeMenu();
-}
-
-function openMenu(rect: DOMRect): void {
-  closeMenu();
-  menu = el("div", "menu");
-  const copy = el("button", undefined, "复制结果");
-  copy.type = "button";
-  copy.addEventListener("click", () => void copyResult());
-  const options = el("button", undefined, "设置");
-  options.type = "button";
-  options.addEventListener("click", () => {
-    void chrome.runtime.sendMessage({ kind: "open_options" });
-    closeMenu();
-  });
-  menu.append(copy, options);
-  menu.style.left = `${Math.max(8, rect.right - 128)}px`;
-  menu.style.top = `${rect.bottom + 6}px`;
-  overlay.root.append(menu);
-}
-
-function closeMenu(): void {
-  menu?.remove();
-  menu = null;
-}
-
 function closeCard(abort: boolean): void {
   if (abort) abortActive();
   card.close();
-  closeMenu();
   session.reset();
   answer = "";
 }
@@ -301,18 +284,21 @@ function onKeyDown(event: KeyboardEvent): void {
 }
 
 function onScroll(): void {
-  if (!current || !current.range.startContainer.isConnected) return;
+  if (!current) return;
   if (!toolbar.visible && !card.isOpen) return;
-  const rect = current.range.getBoundingClientRect();
+  const rect = selectionRect(current);
+  if (!rect) {
+    toolbar.hide();
+    closeCard(true);
+    return;
+  }
   if (rect.bottom < 0 || rect.top > window.innerHeight) {
     toolbar.hide();
     closeCard(true);
     return;
   }
-  const anchor = toolbar.anchor;
-  const canPolish = current.text.length <= 2000;
-  toolbar.show(rect, { canPolish });
-  if (card.isOpen && anchor) card.reposition(rect, toolbar.anchor ?? anchor);
+  toolbar.show(rect, capsFor(current));
+  if (card.isOpen && toolbar.anchor) card.reposition(rect, toolbar.anchor);
 }
 
 function scheduleRefresh(): void {
@@ -325,20 +311,41 @@ document.addEventListener("mouseup", (event) => {
   scheduleRefresh();
 });
 document.addEventListener("keyup", (event) => {
+  if (insideOverlay(event)) return;
   if (event.key.startsWith("Arrow") || event.key === "Shift") scheduleRefresh();
 });
+// Typing over a selection must take the toolbar (and a stale card) with it.
+document.addEventListener(
+  "input",
+  (event) => {
+    if (insideOverlay(event)) return;
+    scheduleRefresh();
+  },
+  true,
+);
+// Textareas and inputs scroll their contents without scrolling the page.
+document.addEventListener(
+  "scroll",
+  (event) => {
+    if (current?.control && event.target === current.control.control) onScroll();
+  },
+  true,
+);
 document.addEventListener("keydown", onKeyDown, true);
 document.addEventListener("pointerdown", onPointerDown, true);
 window.addEventListener("scroll", onScroll, { passive: true });
 window.addEventListener("resize", () => {
-  if (!current || !current.range.startContainer.isConnected) {
+  if (!current) {
     toolbar.hide();
     return;
   }
-  const rect = current.range.getBoundingClientRect();
-  toolbar.show(rect, { canPolish: current.text.length <= 2000 });
-  const anchor = toolbar.anchor;
-  if (card.isOpen && anchor) card.reposition(rect, anchor);
+  const rect = selectionRect(current);
+  if (!rect) {
+    toolbar.hide();
+    return;
+  }
+  toolbar.show(rect, capsFor(current));
+  if (card.isOpen && toolbar.anchor) card.reposition(rect, toolbar.anchor);
 });
 
 // Test hook: lets the CDP harness tell "content script booted" from "never injected".

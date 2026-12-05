@@ -120,19 +120,21 @@ def main():
     y1 = 96
     # ---- tile 1: hover ----
     tile(p, M, y1, TILE_W, row1)
-    caption(p, M + 20, y1 + 20, 1, "悬停", "tooltip 补上文案")
+    caption(p, M + 20, y1 + 20, 1, "悬停", "只读一个按钮，可编辑两个")
     cx = M + TILE_W / 2
     t1y = y1 + 108
-    toolbar(p, cx - 53.5, t1y, hover=0)
-    tooltip(p, cx - 53.5 + 18, t1y, "翻译并解释")
+    tb1w = 38
+    toolbar(p, cx - tb1w / 2, t1y, hover=0, buttons=1)
+    tooltip(p, cx - tb1w / 2 + 18, t1y, "翻译并解释")
     t2y = t1y + 76
-    toolbar(p, cx - 53.5, t2y, hover=1)
-    tooltip(p, cx - 53.5 + 50, t2y, "润色并替换")
+    tb2w = 68
+    toolbar(p, cx - tb2w / 2, t2y, hover=1, buttons=2)
+    tooltip(p, cx - tb2w / 2 + 50, t2y, "润色并替换")
     note_y = y1 + row1 - 46
-    p.text(M + 20, note_y, "图标 18px，按钮 30×30，圆角 7，间距 2；悬停底色 #F1F3F4，图标转深。",
+    p.text(M + 20, note_y, "只读：翻译；可编辑（输入框 / textarea / contenteditable）：翻译 + 润色。",
+           F("ui", 11.5, "只读"), (128, 134, 139))
+    p.text(M + 20, note_y + 19, "图标 18px，按钮 30×30，圆角 7，间距 2；tooltip 延迟 300ms，离开即消失。",
            F("ui", 11.5, "图标"), (128, 134, 139))
-    p.text(M + 20, note_y + 19, "tooltip 延迟 300ms，离开即消失；图标负责被认出，文字负责被看懂。",
-           F("ui", 11.5, "延迟"), (128, 134, 139))
 
     # ---- tile 2: replace ----
     x2 = M + TILE_W + 24

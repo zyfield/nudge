@@ -38,7 +38,7 @@ def render():
     sel_bottom = pos["p3"] + len(lines["p3"]) * BODY_LH
     last = lines["p3"][-1]
     line_cx = ART_X + line_width(last) / 2
-    tw, th = 107, 36
+    tw, th = 38, 36
     tb_x = line_cx - tw / 2
     tb_y = sel_bottom + 8
     card_x = min(max(tb_x + tw / 2 - 202, 56), 40 + 1200 - 404 - 56)
@@ -54,8 +54,9 @@ def render():
 
     # sheet header
     p.text(40, 30, "Nudge 划词菜单 · 样子", F("sb", 20, "划词菜单"), INK)
-    p.text(40, 62, "两个动作 + 一个「更多」溢出位 · 纯图标配 tooltip · 结果用贴着选区的浮动卡片，不跳侧边栏",
-           F("ui", 12.5, "两个动作"), (107, 114, 128))
+    p.text(40, 62, "只读页面只有「翻译」；可编辑的输入框 / textarea / contenteditable 里才多一个「润色」。"
+                   "纯图标配 tooltip，结果用贴着选区的浮动卡片，不跳侧边栏",
+           F("ui", 12.5, "只读页面"), (107, 114, 128))
 
     # browser frame
     p.shadow(40, 100, 1200, 38 + page_h, 14, alpha=48, blur=18, dy=10)
@@ -88,8 +89,8 @@ def render():
             for tok, tx, tw_ in ln:
                 p.text(ART_X + tx, y0 + i * BODY_LH, tok, fb, (42, 44, 47))
 
-    # toolbar
-    toolbar(p, tb_x, tb_y)
+    # toolbar (read-only article: translate only)
+    toolbar(p, tb_x, tb_y, buttons=1)
     # card
     card_translate(p, card_x, card_y, 404)
 
