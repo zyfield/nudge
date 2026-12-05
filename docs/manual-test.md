@@ -2,6 +2,25 @@
 
 > 用 `test/manual.html` 或任意文章页。每项打勾；不合格的记下现象与页面。
 
+## 自动化部分（可以先跑这个）
+
+沙箱/CI 之外可用 CDP 驱动真实 Edge：
+
+```bash
+# 1. 起一个带扩展与调试端口的临时实例（新 profile 最稳）
+msedge --headless=new --remote-debugging-port=9223 \
+  --user-data-dir=.tmp/e2e-profile \
+  --disable-extensions-except=dist --load-extension=dist about:blank
+# 2. 跑场景（会写截图与 json 到 .tmp/e2e/）
+node tools/e2e-translate.mjs   # 划词 → 翻译卡片 → 流式
+node tools/e2e-polish.mjs      # 润色 → 换语气 → 替换 → 撤回
+```
+
+`tools/e2e-*.mjs` 会从 `key.txt` 读 Key 写进扩展存储，截图在 `.tmp/e2e/`。
+扩展 ID 若变化，用 `NUDGE_EXT_ID=... node tools/e2e-translate.mjs` 覆盖。
+
+## 人工清单
+
 ## 入口
 
 - [ ] 划词两个字以上 → 工具栏出现在选区下方 8px，约 100ms 内

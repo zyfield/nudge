@@ -1,6 +1,7 @@
 # secrets
 key.txt
 .spike/
+.tmp/
 
 # deps / build
 node_modules/

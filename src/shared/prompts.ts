@@ -22,6 +22,16 @@ export function systemPrompt(): string {
   ].join("\n");
 }
 
+/** Polishing keeps the text's own language; the Chinese-answer rule would translate it. */
+export function polishSystemPrompt(): string {
+  return [
+    "你是 Nudge，一个改写助手，只帮用户把选中的文字改写得更好。",
+    GUARD,
+    "输出必须使用原文的语言：原文是英文就用英文改写，原文是中文就用中文改写，绝不翻译。",
+    "只输出改写后的文字，不解释、不加引号、不写前言。",
+  ].join("\n");
+}
+
 function contextBlock(ctx: PageContext): string {
   const lines = [`页面标题：${ctx.title}`];
   if (ctx.heading) lines.push(`所在小节：${ctx.heading}`);
@@ -63,10 +73,11 @@ export function buildPolishMessages(text: string, ctx: PageContext, tone: Tone):
     quoted(text),
     "",
     `把 <<< 与 >>> 之间的文字改写得更${TONE_LABEL[tone]}，保持原语言、原意与信息量，不要添加原文没有的内容。`,
+    "不要翻译成中文，也不要改变原文的语言。",
     "只输出改写后的文本，不要引号、不要解释、不要前缀。",
   ].join("\n");
   return [
-    { role: "system", content: systemPrompt() },
+    { role: "system", content: polishSystemPrompt() },
     { role: "user", content },
   ];
 }

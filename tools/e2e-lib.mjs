@@ -1,0 +1,195 @@
+// Shared helpers for the CDP end-to-end checks.
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+
+export const ROOT = process.cwd();
+export const OUT = path.join(ROOT, ".tmp", "e2e");
+export const CDP_PORT = process.env.NUDGE_CDP_PORT || "9223";
+export const CDP = `http://127.0.0.1:${CDP_PORT}`;
+export const PORT = Number(process.env.NUDGE_FIXTURE_PORT || 8765);
+// Unpacked extensions get an id derived from their absolute path, so this is
+// stable for E:\Dev\nudge\dist. Override with NUDGE_EXT_ID if the path moves.
+export const EXTENSION_ID =
+  process.env.NUDGE_EXT_ID || "mndgmnnfbcpdokmldlblfojcibogjchp";
+export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export class Cdp {
+  constructor(url) {
+    this.url = url;
+    this.id = 0;
+    this.pending = new Map();
+    this.ws = null;
+  }
+  async connect() {
+    this.ws = new WebSocket(this.url);
+    await new Promise((resolve, reject) => {
+      this.ws.addEventListener("open", resolve, { once: true });
+      this.ws.addEventListener("error", reject, { once: true });
+    });
+    this.ws.addEventListener("message", (event) => {
+      const msg = JSON.parse(event.data);
+      if (msg.id && this.pending.has(msg.id)) {
+        const { resolve, reject } = this.pending.get(msg.id);
+        this.pending.delete(msg.id);
+        msg.error ? reject(new Error(JSON.stringify(msg.error))) : resolve(msg.result);
+      }
+    });
+  }
+  send(method, params = {}) {
+    const id = ++this.id;
+    this.ws.send(JSON.stringify({ id, method, params }));
+    return new Promise((resolve, reject) => this.pending.set(id, { resolve, reject }));
+  }
+  close() {
+    this.ws?.close();
+  }
+}
+
+export async function json(pathname) {
+  const res = await fetch(CDP + pathname);
+  return res.json();
+}
+
+export async function findNudgeWorker() {
+  const targets = await json("/json/list");
+  for (const target of targets) {
+    if (target.type !== "service_worker" || !target.url.endsWith("/background.js")) continue;
+    const cdp = new Cdp(target.webSocketDebuggerUrl);
+    await cdp.connect();
+    try {
+      const out = await cdp.send("Runtime.evaluate", {
+        expression: "chrome.runtime.getManifest().name",
+        returnByValue: true,
+      });
+      if (out?.result?.value === "Nudge") return { target, cdp };
+    } catch {
+      /* not ours */
+    }
+    cdp.close();
+  }
+  return null;
+}
+
+/** Write the API key through the options page (extension context, no SW needed). */
+export async function seedKey(browser, key) {
+  const tab = await openPage(browser, `chrome-extension://${EXTENSION_ID}/options.html`);
+  await evaluate(
+    tab,
+    `chrome.storage.local.set({ apiKey: ${JSON.stringify(key)}, model: "deepseek-flash" }).then(() => true)`,
+  );
+  await tab.send("Page.close").catch(() => {});
+  tab.close();
+}
+
+export function serve() {
+  const server = http.createServer((req, res) => {
+    const url = new URL(req.url, `http://127.0.0.1:${PORT}`);
+    const file = path.join(ROOT, "test", path.basename(url.pathname));
+    fs.readFile(file, (err, data) => {
+      if (err) {
+        res.writeHead(404);
+        res.end("not found");
+        return;
+      }
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+      res.end(data);
+    });
+  });
+  return new Promise((resolve) => server.listen(PORT, "127.0.0.1", () => resolve(server)));
+}
+
+export async function waitFor(fn, { timeout = 20000, every = 200 } = {}) {
+  const started = Date.now();
+  for (;;) {
+    const value = await fn();
+    if (value) return value;
+    if (Date.now() - started > timeout) throw new Error("timeout");
+    await sleep(every);
+  }
+}
+
+export async function evaluate(cdp, expression) {
+  const out = await cdp.send("Runtime.evaluate", {
+    expression,
+    awaitPromise: true,
+    returnByValue: true,
+  });
+  if (out?.exceptionDetails) throw new Error(JSON.stringify(out.exceptionDetails));
+  return out?.result?.value;
+}
+
+export async function openPage(browser, url) {
+  const created = await browser.send("Target.createTarget", { url });
+  const target = await waitFor(async () => {
+    const list = await json("/json/list");
+    return list.find((t) => t.id === created.targetId && t.webSocketDebuggerUrl);
+  });
+  const tab = new Cdp(target.webSocketDebuggerUrl);
+  await tab.connect();
+  await tab.send("Page.enable");
+  await tab.send("Runtime.enable");
+  await tab.send("Emulation.setDeviceMetricsOverride", {
+    width: 1280,
+    height: 900,
+    deviceScaleFactor: 2,
+    mobile: false,
+  });
+  await waitFor(() => evaluate(tab, "document.readyState === 'complete'"));
+  return tab;
+}
+
+export async function screenshot(tab, name) {
+  fs.mkdirSync(OUT, { recursive: true });
+  const shot = await tab.send("Page.captureScreenshot", { format: "png" });
+  fs.writeFileSync(path.join(OUT, name), Buffer.from(shot.data, "base64"));
+}
+
+export const selectParagraph = (index) => `
+  (() => {
+    const p = document.querySelectorAll("p")[${index}];
+    const range = document.createRange();
+    range.selectNodeContents(p);
+    const sel = getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, composed: true }));
+    return p.textContent.slice(0, 40);
+  })()
+`;
+
+export const clickToolbar = (index) => `
+  (() => {
+    const host = document.getElementById("nudge-host");
+    const buttons = host?.shadowRoot?.querySelectorAll(".toolbar .tbtn");
+    const btn = buttons && buttons[${index}];
+    if (!btn) return false;
+    btn.click();
+    return true;
+  })()
+`;
+
+export const cardQuery = (selector) => `
+  (() => {
+    const host = document.getElementById("nudge-host");
+    const node = host?.shadowRoot?.querySelector(${JSON.stringify(selector)});
+    return node ? node.textContent || "" : null;
+  })()
+`;
+
+export async function waitForStableText(read, { settle = 3, every = 350, timeout = 40000 } = {}) {
+  let last = "";
+  let stable = 0;
+  const started = Date.now();
+  while (stable < settle) {
+    if (Date.now() - started > timeout) throw new Error("stream did not settle");
+    const text = (await read()) ?? "";
+    if (text && text === last) stable += 1;
+    else {
+      stable = 0;
+      last = text;
+    }
+    await sleep(every);
+  }
+  return last;
+}

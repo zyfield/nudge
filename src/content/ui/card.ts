@@ -131,6 +131,9 @@ export class Card {
 
   private buildPolish(): void {
     this.hint.textContent = "只改措辞，不改意思；替换前先看对照";
+    // The 原文 block already shows the selection, so the header carries the
+    // action name instead of repeating it.
+    this.quoteEl.textContent = "润色并替换";
 
     const orig = el("div", "orig");
     const origBlock = el("div", "block");
@@ -372,13 +375,11 @@ export class Card {
       window.innerWidth,
       window.innerHeight,
     );
+    // Always anchor by top: a card placed "above" the toolbar must not be
+    // pushed off-screen when streamed text makes it taller.
+    const top = Math.max(8, Math.min(placement.y, window.innerHeight - height - 8));
+    this.el.style.top = `${top}px`;
+    this.el.style.bottom = "";
     this.el.style.left = `${placement.x}px`;
-    if (placement.side === "above") {
-      this.el.style.top = "";
-      this.el.style.bottom = `${window.innerHeight - placement.y}px`;
-    } else {
-      this.el.style.bottom = "";
-      this.el.style.top = `${placement.y}px`;
-    }
   }
 }

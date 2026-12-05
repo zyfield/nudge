@@ -34,6 +34,13 @@ describe("prompts", () => {
     expect(last.content).toContain("只输出解释");
   });
 
+  it("polish never translates into Chinese", () => {
+    const msgs = buildPolishMessages("The premise is flattering.", ctx, "formal");
+    expect(msgs[0]!.content).not.toContain("用简体中文");
+    expect(msgs[0]!.content).toContain("原文的语言");
+    expect(msgs[1]!.content).toContain("不要翻译");
+  });
+
   it("polish carries the tone instruction", () => {
     expect(buildPolishMessages("x", ctx, "formal").at(-1)!.content).toContain("更正式");
     expect(buildPolishMessages("x", ctx, "casual").at(-1)!.content).toContain("更口语");
