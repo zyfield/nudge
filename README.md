@@ -1,69 +1,100 @@
-# Nudge（点拨）
+# Nudge
 
-浏览器扩展：在网页上选中一段文字，旁边浮出一个小工具栏——**翻译并解释**；在能编辑的地方
-（输入框、textarea、contenteditable）还能**润色并替换**。光标落在可编辑区域时，还能用**帮我写**
-把一句中文大意写成可直接发送的正文。用 DeepSeek API，个人自用。
+[![CI](https://github.com/zyfield/nudge/actions/workflows/ci.yml/badge.svg)](https://github.com/zyfield/nudge/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-![划词菜单](design/menu-mockup.png)
+A browser extension that shows up only where you are reading. Select a paragraph on any page and a tiny
+toolbar appears next to it: **translate & explain**. In fields you can edit (input, textarea,
+contenteditable) it can also **polish & replace**, and with the caret resting in an editable area,
+**write for me** turns a rough Chinese note into text you can send. Powered by the DeepSeek API. Built for
+personal use.
 
-## 安装
+[中文说明](README.zh-CN.md)
+
+![Selection menu](design/menu-mockup.png)
+
+## Install
 
 ```bash
 npm install
 npm run build
 ```
 
-然后在浏览器里：
+Then in your browser:
 
-1. 打开 `edge://extensions`（Chrome 是 `chrome://extensions`）。
-2. 打开「开发人员模式」→「加载解压缩的扩展」→ 选 `dist/`。
-3. 点工具栏的 Nudge 图标打开设置，填入 DeepSeek API Key，点「测试连接」。
+1. Open `edge://extensions` (`chrome://extensions` in Chrome).
+2. Turn on **Developer mode** → **Load unpacked** → select `dist/`.
+3. Click the Nudge toolbar icon to open the settings page, paste your DeepSeek API key, then press **Test connection**.
 
-> 构建产物在 `dist/`；改了代码要重新 `npm run build`，然后在扩展页点一次「重新加载」。
+> The build output lives in `dist/`. After changing code, run `npm run build` again and hit **Reload** on
+> the extensions page.
 
-## 用法
+Prefer not to build? Grab the zipped extension from the
+[latest release](https://github.com/zyfield/nudge/releases) and unzip it, then load the unzipped folder
+the same way.
 
-- **翻译并解释**：选中英文段落 → 点第一个图标。给中文译文，并结合页面上下文解释这段在文章里起什么作用。
-  底部输入框可以继续追问。
-- **润色并替换**：在输入框 / textarea / contenteditable 里选中自己写下的文字 → 点第二个图标。
-  先看「原文 / 改写」对照；不满意就点「更正式」「更口语」「更简洁」「更生动」就地重写。
-  点「替换」才写回原处，随后 30 秒内（或点页面任意处、开始输入之前）可撤回。
-- **帮我写**：把光标放进输入框 / textarea / contenteditable（不选字也可以）→ 点「帮我写」图标。
-  有选区时，选中的文字会预填进对话框，可以改；没有选区就写一句想说的话或大意。
-  点「生成」后，插件会结合页面上下文与输入框里已有的内容，按页面语言写出正文
-  （英文页写英文，中文页写中文，中文大意在英文页会译成英文）。
-  先看「草稿」，点「替换」会替换选中的文字（没有选区时是「插入」，写到光标处），随后可撤回。
-- 只读页面（文章、说明）只有「翻译」一个按钮：没有可写回的目标，就不给润色和帮我写。
-- 可编辑区没选字、只有光标时，工具栏只出现「帮我写」。打字时工具栏会先收起，停一下再出现，免得挡字。
-- 选区跨多个段落、或超过 2000 字符时，替换会被禁用——模型看不全，写回去会删内容。
+## Usage
 
-## 隐私
+- **Translate & explain** — select an English paragraph → click the first icon. You get a Chinese
+  translation plus an explanation of what the passage does in the surrounding article. The input box at
+  the bottom of the card lets you keep asking follow-up questions.
+- **Polish & replace** — select text you wrote inside an input / textarea / contenteditable → click the
+  second icon. Review the original-versus-rewrite comparison, and steer it in place with **more formal**,
+  **more casual**, **more concise**, **more vivid**. Nothing is written back until you press **Replace**,
+  and you can undo for 30 seconds afterwards (or until you click elsewhere on the page, or start typing).
+- **Write for me** — put the caret in an input / textarea / contenteditable, with or without a selection →
+  click the **write** icon. If there is a selection, it is pre-filled into the dialog and stays editable;
+  otherwise just describe what you want to say. Press **Generate** and the extension uses the page context
+  and whatever is already in the field to write in the page's language (English page → English, Chinese
+  page → Chinese, a Chinese note on an English page is translated to English). Review the **draft**, then
+  **Replace** swaps it for the selected text, or **Insert** puts it at the caret if nothing was selected.
+  Undo works the same way.
+- Read-only pages (articles, docs) only get the translate button: no writable target means no polish and
+  no write assist.
+- With the caret in an editable field and nothing selected, the toolbar shows only **write**. While you
+  type, the toolbar tucks itself away and comes back once you pause, so it never covers your text.
+- A selection that spans multiple blocks or exceeds 2000 characters disables replace — the model cannot
+  see all of it, and writing back would delete content.
 
-- API Key 只存在本机 `chrome.storage.local`，内容脚本拿不到，也不会进入日志。
-- 请求只发往 `api.deepseek.com`；每次只发送选中的文字、相邻一两段上下文（≤1500 字符）；
-  帮我写额外发送输入框里已有的内容（≤1500 字符）和你写下的大意。
-- 没有遥测、没有后端、没有账号。
+## Privacy
 
-## 开发
+- The API key is stored only in `chrome.storage.local` on this machine. Content scripts cannot read it, and
+  it never reaches a log.
+- Requests go to `api.deepseek.com` and nowhere else. Each one sends the selected text plus one or two
+  adjacent paragraphs (≤1500 characters). Write-for-me additionally sends the draft already in the field
+  (≤1500 characters) and the note you typed.
+- No telemetry, no backend, no account.
+
+## Development
 
 ```bash
-npm test         # 单元测试（vitest + jsdom）
+npm test         # unit tests (vitest + jsdom)
 npm run typecheck
-npm run build    # 产出 dist/
-npm run watch    # 监听构建（本地开发）
-npm run serve    # 本地夹具页 http://127.0.0.1:8765/manual.html
+npm run check    # typecheck + tests + build, the same thing CI runs
+npm run build    # emits dist/
+npm run watch    # rebuild on change (local development)
+npm run serve    # local fixture page at http://127.0.0.1:8765/manual.html
 ```
 
-> 夹具页必须经 http 打开：内容脚本只注入 `http/https`，`file://` 下不会出现工具栏。
+> The fixture page must be opened over http: content scripts only inject into `http`/`https` pages, so the
+> toolbar never appears under `file://`.
 
-设计文档：[docs/design.md](docs/design.md)。手动验收清单：[docs/manual-test.md](docs/manual-test.md)
-与夹具页 [test/manual.html](test/manual.html)。
+Design notes live in [docs/design.md](docs/design.md) (Chinese). The manual acceptance checklist is
+[docs/manual-test.md](docs/manual-test.md), with the fixture page at [test/manual.html](test/manual.html).
 
-## 已知边界
+## Known limitations
 
-- 只在 `http/https` 页面工作：PDF、浏览器内置页面、扩展商店没有内容脚本。
-- 不处理 iframe 内部的选区。
-- 只读页面只提供翻译；润色与帮我写只在可编辑控件（输入框 / textarea / contenteditable）里出现。
-- 帮我写会带上页面标题、最近标题、前后段与输入框草稿；Jira 工单正文若离评论框很远，可能抓不到。
-- 富文本编辑器（Gmail / Jira）的插入优先走浏览器的编辑命令；极少数编辑器会在重渲染时覆盖插入结果。
-- 不解析 Markdown；模型输出按纯文本渲染。
+- Only works on `http`/`https` pages: no content script in PDFs, browser built-in pages, or the extension store.
+- Selections inside iframes are ignored.
+- Read-only pages only get translate; polish and write assist appear only in editable controls
+  (input / textarea / contenteditable).
+- Write-for-me sends the page title, recent headings, surrounding paragraphs and the draft in the field;
+  a Jira issue body that sits far away from the comment box may not be captured.
+- In rich text editors (Gmail, Jira) insertion prefers the browser's editing commands; a rare editor may
+  overwrite the inserted text when it re-renders.
+- Markdown is not parsed; model output is rendered as plain text.
+- A card keeps the last 8 turns of follow-up conversation.
+
+## License
+
+[MIT](LICENSE)

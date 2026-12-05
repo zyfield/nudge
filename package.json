@@ -1,14 +1,38 @@
 {
   "name": "nudge",
-  "private": true,
   "version": "0.1.0",
+  "private": true,
+  "description": "Browser extension: select text to translate and explain, polish or write inside editable fields. Powered by the DeepSeek API.",
   "type": "module",
+  "license": "MIT",
+  "author": "zyfield",
+  "homepage": "https://github.com/zyfield/nudge#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zyfield/nudge.git"
+  },
+  "bugs": {
+    "url": "https://github.com/zyfield/nudge/issues"
+  },
+  "keywords": [
+    "browser-extension",
+    "chrome-extension",
+    "manifest-v3",
+    "translate",
+    "translation",
+    "deepseek"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "node build.mjs",
     "watch": "node build.mjs --watch",
     "serve": "node tools/serve.mjs",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test && npm run build"
   },
   "devDependencies": {
     "@types/chrome": "^0.3.9",
@@ -16,6 +40,6 @@
     "esbuild": "^0.25.0",
     "jsdom": "^26.0.0",
     "typescript": "^5.7.0",
-    "vitest": "^3.0.0"
+    "vitest": "^4.1.12"
   }
 }

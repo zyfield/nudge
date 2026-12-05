@@ -1,0 +1,26 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-05
+
+First public release.
+
+### Added
+
+- Selection toolbar on any `http`/`https` page: translate and explain a paragraph with page-aware context,
+  then keep asking follow-up questions in the same card.
+- Polish and replace inside input / textarea / contenteditable: an original-versus-rewrite comparison, tone
+  rewrites (more formal, more casual, more concise, more vivid), replace on demand, and a 30-second undo.
+- Write for me with the caret in an editable field: a rough note plus page context becomes ready-to-send
+  text in the page language, with a draft preview and insert-or-replace.
+- Streaming responses from the DeepSeek API with a first-token timeout, cancel and retry.
+- API key stored locally in `chrome.storage.local`, with a connection test on the options page.
+- Read-only pages fall back to translate only; password fields are never touched.
+
+[Unreleased]: https://github.com/zyfield/nudge/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/zyfield/nudge/releases/tag/v0.1.0

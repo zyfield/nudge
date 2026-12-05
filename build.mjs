@@ -19,6 +19,18 @@ const entries = [
   { entryPoints: ["src/options/options.ts"], outfile: "dist/options.js", format: "iife" },
 ];
 
+// The release workflow refuses to tag a build whose versions disagree, so fail here first.
+function checkVersions() {
+  const read = (file) => JSON.parse(fs.readFileSync(file, "utf8")).version;
+  const pkg = read("package.json");
+  const manifest = read("manifest.json");
+  if (pkg !== manifest) {
+    throw new Error(
+      `version mismatch: package.json ${pkg} != manifest.json ${manifest}`,
+    );
+  }
+}
+
 function copyStatic() {
   fs.mkdirSync(dist, { recursive: true });
   fs.copyFileSync("manifest.json", path.join(dist, "manifest.json"));
@@ -33,6 +45,7 @@ function copyStatic() {
   }
 }
 
+checkVersions();
 copyStatic();
 
 if (watch) {

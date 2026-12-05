@@ -1,5 +1,8 @@
 # secrets
 key.txt
+.env
+.env.*
+*.pem
 .spike/
 .tmp/
 
@@ -7,8 +10,18 @@ key.txt
 node_modules/
 dist/
 .npm-cache/
+coverage/
+*.zip
+*.crx
+*.log
 
 # os / editor
 .DS_Store
 Thumbs.db
-*.log
+.idea/
+.vscode/
+*.swp
+
+# python helpers (design/ scripts)
+__pycache__/
+*.pyc

@@ -1,6 +1,6 @@
 # Nudge（点拨）· 设计文档
 
-> 2026-12-05。需求见 [nudge-requirements.md](../nudge-requirements.md)，样子见 [design/](../design/)。
+> 2026-12-05。需求见 [requirements.md](requirements.md)，样子见 [design/](../design/)。
 > 这份文档写「怎么建」，不写任务拆分（计划另出）。
 
 ---
