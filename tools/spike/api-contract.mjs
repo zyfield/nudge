@@ -1,22 +1,16 @@
-// Contract spike: verify the DeepSeek API facts the design depends on.
-// Reads the key from ../key.txt and never prints or stores it.
-import fs from "node:fs";
-import path from "node:path";
+// Contract probe: the DeepSeek API facts the extension depends on.
+//
+// Checks the non-stream and stream shapes, that `thinking: {type:"disabled"}` is accepted, how long
+// the first token takes, and what an invalid key returns. Writes .spike/api-contract.json.
+//
+//   node tools/spike/api-contract.mjs        (DEEPSEEK_API_KEY or key.txt)
+import { readKey, redact, writeResult } from "./lib.mjs";
 
-const root = path.resolve(process.cwd());
-const keyPath = path.join(root, "key.txt");
-const key = fs.readFileSync(keyPath, "utf8").trim();
-const outDir = path.join(root, ".spike");
-fs.mkdirSync(outDir, { recursive: true });
-
+const key = readKey();
 const BASE = "https://api.deepseek.com";
-const results = { keyLen: key.length, keyPrefix: key.slice(0, 3), tests: [] };
+const results = { keyLength: key.length, tests: [] };
 
-function sanitize(s) {
-  return s.split(key).join("<KEY>");
-}
-
-async function post(body, { stream = false, timeoutMs = 20000 } = {}) {
+async function post(body, { timeoutMs = 20000 } = {}) {
   const ac = new AbortController();
   const timer = setTimeout(() => ac.abort(), timeoutMs);
   const t0 = Date.now();
@@ -44,7 +38,7 @@ async function testNonStream(name, body) {
     rec.contentType = res.headers.get("content-type");
     const text = await res.text();
     rec.ms = Date.now() - t0;
-    rec.body = sanitize(text.slice(0, 800));
+    rec.body = redact(text.slice(0, 800), key);
     try {
       const j = JSON.parse(text);
       rec.finishReason = j.choices?.[0]?.finish_reason;
@@ -67,7 +61,7 @@ async function testStream(name, body, stopAfterDeltas = 4) {
     rec.status = res.status;
     rec.contentType = res.headers.get("content-type");
     if (!res.body) {
-      rec.body = sanitize(await res.text());
+      rec.body = redact(await res.text(), key);
       results.tests.push(rec);
       return;
     }
@@ -86,7 +80,7 @@ async function testStream(name, body, stopAfterDeltas = 4) {
       for (const line of lines) {
         const s = line.trim();
         if (!s.startsWith("data:")) continue;
-        if (rec.rawLines.length < 3) rec.rawLines.push(sanitize(s.slice(0, 220)));
+        if (rec.rawLines.length < 3) rec.rawLines.push(redact(s.slice(0, 220), key));
         const payload = s.slice(5).trim();
         if (payload === "[DONE]") {
           rec.sawDone = true;
@@ -121,10 +115,7 @@ async function testStream(name, body, stopAfterDeltas = 4) {
       }
     }
     rec.firstDeltaMs = firstDeltaAt;
-    rec.firstContentDeltaMs = (() => {
-      const idx = rec.deltas.findIndex((d) => d.content);
-      return idx >= 0 ? firstDeltaAt : null;
-    })();
+    rec.firstContentDeltaMs = rec.deltas.some((d) => d.content) ? firstDeltaAt : null;
   } catch (e) {
     rec.errorThrown = String(e?.message || e);
   }
@@ -158,14 +149,15 @@ await testStream("C_stream_thinking_default", {
 });
 
 // D. invalid key -> error shape
-const goodKey = key;
-const badKey = "sk-invalid-000000000000000000000000";
 {
   const rec = { name: "D_bad_key" };
   try {
     const res = await fetch(`${BASE}/chat/completions`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${badKey}` },
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer sk-invalid-000000000000000000000000",
+      },
       body: JSON.stringify({
         model: "deepseek-flash",
         messages: [{ role: "user", content: "hi" }],
@@ -180,5 +172,5 @@ const badKey = "sk-invalid-000000000000000000000000";
   results.tests.push(rec);
 }
 
-fs.writeFileSync(path.join(outDir, "api-contract.json"), JSON.stringify(results, null, 2));
+writeResult("api-contract.json", results);
 console.log("done", results.tests.length, "tests");

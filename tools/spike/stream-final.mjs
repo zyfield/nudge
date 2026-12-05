@@ -1,10 +1,12 @@
-// Verify the tail of a stream: last chunk carries finish_reason + usage, then [DONE].
-import fs from "node:fs";
-import path from "node:path";
+// Contract probe: the tail of a streamed response.
+//
+// Asks whether the last chunk carries `finish_reason` and `usage` and whether `[DONE]` still follows
+// it — the extension's parser depends on both. Writes .spike/stream-final.json.
+//
+//   node tools/spike/stream-final.mjs        (DEEPSEEK_API_KEY or key.txt)
+import { readKey, redact, writeResult } from "./lib.mjs";
 
-const root = path.resolve(process.cwd());
-const key = fs.readFileSync(path.join(root, "key.txt"), "utf8").trim();
-const out = path.join(root, ".spike", "stream-final.json");
+const key = readKey();
 
 const res = await fetch("https://api.deepseek.com/chat/completions", {
   method: "POST",
@@ -19,11 +21,25 @@ const res = await fetch("https://api.deepseek.com/chat/completions", {
   }),
 });
 
-const rec = { status: res.status, contentType: res.headers.get("content-type"), chunks: [], sawDone: false, text: "" };
+const rec = {
+  status: res.status,
+  contentType: res.headers.get("content-type"),
+  chunks: [],
+  sawDone: false,
+  text: "",
+};
+
+if (!res.ok || !res.body) {
+  rec.body = redact(await res.text(), key);
+  writeResult("stream-final.json", rec);
+  console.error(`request failed with ${res.status}, see .spike/stream-final.json`);
+  process.exit(1);
+}
+
 const reader = res.body.getReader();
 const dec = new TextDecoder();
 let buf = "";
-while (true) {
+for (;;) {
   const { value, done } = await reader.read();
   if (done) break;
   buf += dec.decode(value, { stream: true });
@@ -33,7 +49,10 @@ while (true) {
     const s = line.trim();
     if (!s.startsWith("data:")) continue;
     const payload = s.slice(5).trim();
-    if (payload === "[DONE]") { rec.sawDone = true; continue; }
+    if (payload === "[DONE]") {
+      rec.sawDone = true;
+      continue;
+    }
     try {
       const j = JSON.parse(payload);
       const ch = j.choices?.[0];
@@ -44,10 +63,13 @@ while (true) {
         nChoices: j.choices?.length,
       });
       if (ch?.delta?.content) rec.text += ch.delta.content;
-    } catch { rec.badLine = s.slice(0, 200); }
+    } catch {
+      rec.badLine = redact(s.slice(0, 200), key);
+    }
   }
 }
+
 rec.chunkCount = rec.chunks.length;
 rec.tail = rec.chunks.slice(-2);
-fs.writeFileSync(out, JSON.stringify(rec, null, 2));
-console.log("ok", rec.chunkCount);
+writeResult("stream-final.json", rec);
+console.log("ok", rec.chunkCount, "chunks, [DONE]:", rec.sawDone);
