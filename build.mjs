@@ -1,0 +1,46 @@
+import * as esbuild from "esbuild";
+import fs from "node:fs";
+import path from "node:path";
+
+const watch = process.argv.includes("--watch");
+const root = process.cwd();
+const dist = path.join(root, "dist");
+
+const common = {
+  bundle: true,
+  target: "chrome120",
+  logLevel: "info",
+  sourcemap: watch ? "inline" : false,
+};
+
+const entries = [
+  { entryPoints: ["src/background/index.ts"], outfile: "dist/background.js", format: "esm" },
+  { entryPoints: ["src/content/index.ts"], outfile: "dist/content.js", format: "iife" },
+  { entryPoints: ["src/options/options.ts"], outfile: "dist/options.js", format: "iife" },
+];
+
+function copyStatic() {
+  fs.mkdirSync(dist, { recursive: true });
+  fs.copyFileSync("manifest.json", path.join(dist, "manifest.json"));
+  fs.copyFileSync("src/options/options.html", path.join(dist, "options.html"));
+  const iconsOut = path.join(dist, "icons");
+  fs.rmSync(iconsOut, { recursive: true, force: true });
+  fs.mkdirSync(iconsOut, { recursive: true });
+  fs.cpSync("icons", iconsOut, { recursive: true });
+  if (fs.existsSync("assets/icons")) {
+    fs.cpSync("assets/icons", iconsOut, { recursive: true });
+  }
+}
+
+copyStatic();
+
+if (watch) {
+  const contexts = await Promise.all(entries.map((e) => esbuild.context({ ...common, ...e })));
+  await Promise.all(contexts.map((c) => c.watch()));
+  console.log("[nudge] watching");
+} else {
+  for (const entry of entries) {
+    await esbuild.build({ ...common, ...entry });
+  }
+  console.log("[nudge] build ok");
+}

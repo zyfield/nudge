@@ -5,6 +5,7 @@ key.txt
 # deps / build
 node_modules/
 dist/
+.npm-cache/
 
 # os / editor
 .DS_Store
