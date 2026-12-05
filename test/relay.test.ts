@@ -100,4 +100,24 @@ describe("relay", () => {
     await flush();
     expect(sent.some((r) => r.event === "error")).toBe(false);
   });
+
+  it("errors with network when no first token arrives", async () => {
+    const relay = createRelay(
+      {
+        getSettings: async () => ({ apiKey: "k", model: "deepseek-flash" }),
+        stream: vi.fn(
+          (opts: StreamOptions) =>
+            new Promise<{ finish?: string }>((_resolve, reject) => {
+              opts.signal.addEventListener("abort", () =>
+                reject(Object.assign(new Error("aborted"), { code: "aborted" })),
+              );
+            }),
+        ),
+      },
+      { firstTokenTimeoutMs: 20 },
+    );
+    const { sent, send } = collect();
+    await relay.handle({ id: "slow", kind: "translate", text: "x", context: ctx }, send);
+    expect(sent.at(-1)).toMatchObject({ id: "slow", event: "error", code: "network" });
+  });
 });

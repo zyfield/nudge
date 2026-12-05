@@ -55,7 +55,10 @@ function findHeading(block: Element | null): string | undefined {
 export function isCrossBlock(range: Range): boolean {
   const start = nearestBlock(range.startContainer);
   const end = nearestBlock(range.endContainer);
-  return start !== null && end !== null && start !== end;
+  // With no block ancestor (bare text directly under body) a rewrite has no
+  // safe place to land, so treat it as cross-block and refuse replacement.
+  if (!start || !end) return true;
+  return start !== end;
 }
 
 export function extractContext(range: Range, maxChars = 1500): PageContext {

@@ -8,6 +8,8 @@ export type RelayDeps = {
   stream(options: StreamOptions): Promise<{ finish?: string }>;
 };
 
+export type RelayOptions = { firstTokenTimeoutMs?: number };
+
 export type Relay = {
   handle(request: Request, send: (response: Response) => void): Promise<void>;
   abort(id: string): void;
@@ -23,8 +25,9 @@ function codeOf(err: unknown): ErrorCode {
   return "network";
 }
 
-export function createRelay(deps: RelayDeps): Relay {
+export function createRelay(deps: RelayDeps, options: RelayOptions = {}): Relay {
   const controllers = new Map<string, AbortController>();
+  const firstTokenTimeout = options.firstTokenTimeoutMs ?? 30_000;
 
   async function handle(request: Request, send: (response: Response) => void): Promise<void> {
     if (request.kind === "ping") {
@@ -58,6 +61,12 @@ export function createRelay(deps: RelayDeps): Relay {
       request.kind === "chat" ? request.text.length + request.question.length : request.text.length;
     const temperature = request.kind === "translate" ? 0.3 : 0.7;
 
+    let timedOut = false;
+    let firstTokenTimer: ReturnType<typeof setTimeout> | undefined = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, firstTokenTimeout);
+
     try {
       const { finish } = await deps.stream({
         apiKey: settings.apiKey,
@@ -66,15 +75,22 @@ export function createRelay(deps: RelayDeps): Relay {
         maxTokens: maxTokensFor(chars),
         temperature,
         signal: controller.signal,
-        onDelta: (text) => send({ id: request.id, event: "delta", text }),
+        onDelta: (text) => {
+          if (firstTokenTimer !== undefined) {
+            clearTimeout(firstTokenTimer);
+            firstTokenTimer = undefined;
+          }
+          send({ id: request.id, event: "delta", text });
+        },
       });
       send({ id: request.id, event: "done", finish });
     } catch (err) {
-      const code = codeOf(err);
+      const code = timedOut ? "network" : codeOf(err);
       if (code !== "aborted") {
         send({ id: request.id, event: "error", code });
       }
     } finally {
+      if (firstTokenTimer !== undefined) clearTimeout(firstTokenTimer);
       controllers.delete(request.id);
     }
   }

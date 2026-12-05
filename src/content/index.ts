@@ -46,7 +46,9 @@ function insideOverlay(event: Event): boolean {
 }
 
 function themeNow(): void {
-  const background = getComputedStyle(document.body).backgroundColor;
+  const body = getComputedStyle(document.body).backgroundColor;
+  const html = getComputedStyle(document.documentElement).backgroundColor;
+  const background = body === "rgba(0, 0, 0, 0)" ? html : body;
   setTheme(themeFor(background === "rgba(0, 0, 0, 0)" ? "" : background));
 }
 
@@ -58,8 +60,10 @@ function refresh(): void {
     current = null;
     return;
   }
+  if (card.isOpen && current && selection.text !== current.text) {
+    closeCard(true);
+  }
   current = selection;
-  selection.block = selection.block ?? null;
   themeNow();
   toolbar.show(selection.rect, { canPolish: selection.text.length <= 2000 });
 }
@@ -70,8 +74,24 @@ function ensuredPort(): chrome.runtime.Port {
   port.onMessage.addListener(onMessage);
   port.onDisconnect.addListener(() => {
     port = null;
+    // The service worker went away mid-request; surface it instead of
+    // leaving the card spinning forever.
+    if (activeId) {
+      activeId = null;
+      stopKeepalive();
+      card.showError("network");
+    }
   });
   return port;
+}
+
+function post(request: Request): void {
+  try {
+    ensuredPort().postMessage(request);
+  } catch {
+    port = null;
+    ensuredPort().postMessage(request);
+  }
 }
 
 function startKeepalive(): void {
@@ -102,7 +122,7 @@ function send(request: Request): void {
   abortActive();
   lastRequest = request;
   activeId = request.id;
-  ensuredPort().postMessage(request);
+  post(request);
   startKeepalive();
 }
 
@@ -200,12 +220,22 @@ function onMessage(response: Response): void {
 }
 
 function retry(): void {
-  if (!lastRequest) return;
-  send({ ...lastRequest, id: newId() });
+  const request = lastRequest;
+  if (!request) return;
+  if (request.kind === "translate") {
+    startTranslate();
+  } else if (request.kind === "polish") {
+    startPolish(card.currentTone);
+  } else if (request.kind === "chat") {
+    card.startChatAnswer(request.question);
+    send({ ...request, id: newId() });
+  }
 }
 
 function replaceWithResult(): void {
   if (!current || lastRequest?.kind !== "polish") return;
+  if (lastRequest.text !== current.text) return;
+  if (!current.range.startContainer.isConnected) return;
   if (!isReplaceableRange(current.range)) return;
   const text = card.resultText;
   if (!text.trim()) return;
@@ -300,4 +330,13 @@ document.addEventListener("keyup", (event) => {
 document.addEventListener("keydown", onKeyDown, true);
 document.addEventListener("pointerdown", onPointerDown, true);
 window.addEventListener("scroll", onScroll, { passive: true });
-window.addEventListener("resize", () => toolbar.hide(), { passive: true });
+window.addEventListener("resize", () => {
+  if (!current || !current.range.startContainer.isConnected) {
+    toolbar.hide();
+    return;
+  }
+  const rect = current.range.getBoundingClientRect();
+  toolbar.show(rect, { canPolish: current.text.length <= 2000 });
+  const anchor = toolbar.anchor;
+  if (card.isOpen && anchor) card.reposition(rect, anchor);
+});

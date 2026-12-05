@@ -23,11 +23,22 @@ export function replaceSelection(range: Range, text: string): UndoHandle {
     const original = node.data;
     const from = range.startOffset;
     const to = range.endOffset;
+    const replaced = original.slice(from, to);
     node.data = original.slice(0, from) + text + original.slice(to);
     return {
       rect,
       undo() {
-        node.data = original;
+        const current = node.data;
+        const at = current.indexOf(text, 0);
+        // Only splice back the exact span we inserted; other edits by the
+        // page between replace and undo are preserved.
+        if (at !== -1 && current.slice(at, at + text.length) === text) {
+          node.data = current.slice(0, at) + replaced + current.slice(at + text.length);
+          return;
+        }
+        if (current === original.slice(0, from) + text + original.slice(to)) {
+          node.data = original;
+        }
       },
     };
   }

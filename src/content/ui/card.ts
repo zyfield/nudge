@@ -43,6 +43,8 @@ export class Card {
   private streaming = false;
   private chatting = false;
   private finishReason: string | undefined;
+  private polishSkeleton: HTMLElement | null = null;
+  private positionTimer: number | undefined;
 
   constructor(private readonly handlers: CardHandlers) {
     this.el = el("div", "card");
@@ -77,6 +79,8 @@ export class Card {
     this.splitter = new SectionSplitter();
     this.polishText = "";
     this.streaming = false;
+    this.chatting = false;
+    this.polishSkeleton = null;
     this.finishReason = undefined;
 
     this.quoteEl.textContent = quote;
@@ -165,10 +169,19 @@ export class Card {
 
   setLoading(): void {
     this.streaming = true;
-    this.body.replaceChildren(el("div", "skeleton"));
-    const skeleton = this.body.firstElementChild as HTMLElement;
-    skeleton.append(el("i"), el("i"), el("i"));
     this.setBusy(true);
+
+    if (this.mode === "polish" && this.newEl) {
+      const skeleton = el("div", "skeleton");
+      skeleton.append(el("i"), el("i"), el("i"));
+      this.newEl.replaceChildren(skeleton);
+      this.polishSkeleton = skeleton;
+      return;
+    }
+
+    const skeleton = el("div", "skeleton");
+    skeleton.append(el("i"), el("i"), el("i"));
+    this.body.replaceChildren(skeleton);
   }
 
   private setBusy(busy: boolean): void {
@@ -196,8 +209,23 @@ export class Card {
       }
     } else {
       this.polishText += text;
-      if (this.newEl) this.newEl.textContent = this.polishText;
+      if (this.newEl) {
+        if (this.polishSkeleton) {
+          this.polishSkeleton.remove();
+          this.polishSkeleton = null;
+        }
+        this.newEl.textContent = this.polishText;
+      }
     }
+    this.scheduleReposition();
+  }
+
+  private scheduleReposition(): void {
+    if (this.positionTimer !== undefined) return;
+    this.positionTimer = window.setTimeout(() => {
+      this.positionTimer = undefined;
+      if (this.rect && this.anchor) this.reposition(this.rect, this.anchor);
+    }, 120);
   }
 
   private rebuildTranslateBody(): void {
@@ -227,6 +255,7 @@ export class Card {
     } else if (this.replaceBtn) {
       this.replaceBtn.disabled = finishReason !== "stop" || !this.polishText.trim();
     }
+    this.scheduleReposition();
   }
 
   setTone(tone: Tone | null): void {
@@ -328,6 +357,8 @@ export class Card {
     this.body.replaceChildren();
     this.foot.replaceChildren();
     this.streaming = false;
+    this.chatting = false;
+    this.polishSkeleton = null;
   }
 
   reposition(rect: DOMRect, toolbar: Anchor): void {

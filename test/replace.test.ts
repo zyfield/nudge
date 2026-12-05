@@ -39,6 +39,20 @@ describe("replaceSelection", () => {
     expect(p.textContent).toBe(before.replace(/<[^>]+>/g, ""));
   });
 
+  it("restores only its own span, keeping later page edits", () => {
+    document.body.innerHTML = "<p>Hello world.</p>";
+    const p = document.querySelector("p")!;
+    const node = p.firstChild!;
+    const range = document.createRange();
+    range.setStart(node, 0);
+    range.setEnd(node, 5);
+
+    const handle = replaceSelection(range, "Hi");
+    (node as Text).data = "Hi there world."; // the page edited itself after the replace
+    handle.undo();
+    expect(p.textContent).toBe("Hello there world.");
+  });
+
   it("refuses a collapsed range", () => {
     document.body.innerHTML = "<p>text</p>";
     const p = document.querySelector("p")!;

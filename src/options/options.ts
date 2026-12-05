@@ -45,6 +45,8 @@ async function init(): Promise<void> {
   });
 
   $("test").addEventListener("click", async () => {
+    // Test what is on screen, not what was last saved.
+    await saveSettings({ apiKey: keyInput.value.trim(), model: modelSelect.value as ModelId });
     status("测试中…");
     try {
       const res = (await chrome.runtime.sendMessage({ kind: "test_connection" })) as

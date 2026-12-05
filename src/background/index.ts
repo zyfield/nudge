@@ -3,10 +3,11 @@ import { createRelay } from "./relay";
 import { getSettings } from "../shared/settings";
 import type { Request, Response } from "../shared/protocol";
 
-const relay = createRelay({ getSettings, stream: streamCompletion });
-
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== "nudge") return;
+  // One relay per port: requests belong to the tab that opened it, so a
+  // disconnect only aborts that tab's work.
+  const relay = createRelay({ getSettings, stream: streamCompletion });
   port.onMessage.addListener((message: Request) => {
     void relay.handle(message, (response: Response) => {
       try {

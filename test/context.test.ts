@@ -44,6 +44,14 @@ describe("context", () => {
     expect(isCrossBlock(range)).toBe(true);
   });
 
+  it("treats body-level text without a block as unsafe to replace", () => {
+    document.body.innerHTML = "bare text without a block";
+    const range = document.createRange();
+    range.setStart(document.body.firstChild!, 0);
+    range.setEnd(document.body.firstChild!, 4);
+    expect(isCrossBlock(range)).toBe(true);
+  });
+
   it("does not flag a range inside one block", () => {
     document.body.innerHTML = "<p>one two three</p>";
     const p = document.querySelector("p")!;
