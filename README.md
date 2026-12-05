@@ -20,6 +20,9 @@ npm install
 npm run build
 ```
 
+Requires Node 26.13 or newer. Only the build tooling needs it — the extension itself is plain bundled
+JavaScript with no runtime dependencies.
+
 Then in your browser:
 
 1. Open `edge://extensions` (`chrome://extensions` in Chrome).

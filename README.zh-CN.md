@@ -18,6 +18,8 @@ npm install
 npm run build
 ```
 
+需要 Node 26.13 或更新版本。只有构建工具需要它——扩展本身是打包好的普通 JS，没有运行时依赖。
+
 然后在浏览器里：
 
 1. 打开 `edge://extensions`（Chrome 是 `chrome://extensions`）。

@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Building from source now requires Node 26.13 or newer. This is a tooling floor, not a runtime one:
+  vitest 5 and jsdom 31 dropped older releases. The extension itself still has no runtime dependencies.
+- Development dependencies moved to TypeScript 7, vitest 5, jsdom 31 and `@types/node` 26. The shipped
+  bundle is unchanged.
+
 ## [0.1.0] - 2026-12-05
 
 First public release.

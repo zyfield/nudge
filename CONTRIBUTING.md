@@ -13,7 +13,9 @@ npm run check    # typecheck + unit tests + build, exactly what CI runs
 
 Then load `dist/` as an unpacked extension (`edge://extensions` or `chrome://extensions`).
 
-Node 20 or newer. There are no runtime dependencies — the extension ships as three bundled files.
+Node 26.13 or newer — the test tooling (vitest 5, jsdom 31) dropped support for older releases, so
+`engines` encodes the real floor. There are no runtime dependencies: the extension ships as three bundled
+files.
 
 ## Before you send a pull request
 
