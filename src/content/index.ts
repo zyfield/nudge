@@ -240,8 +240,8 @@ function startWrite(gist: string): void {
 
 function insertWrite(): void {
   if (!current || !current.editable || lastRequest?.kind !== "write") return;
-  const text = card.resultText;
-  if (!text.trim()) return;
+  const text = card.resultText.trim();
+  if (!text) return;
   const rect = selectionRect(current);
   if (!rect) return;
 
@@ -371,6 +371,9 @@ function closeCard(abort: boolean): void {
 
 function onPointerDown(event: Event): void {
   if (insideOverlay(event)) return;
+  // A real click is a fresh intent; do not let a just-finished insertion keep
+  // the toolbar suppressed for this click.
+  suppressRefreshUntil = 0;
   closeCard(true);
   toolbar.hide();
 }
