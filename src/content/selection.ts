@@ -9,6 +9,8 @@ export type SelectionInfo = {
   rect: DOMRect;
   /** True when the text lives somewhere the user can edit and we can write back. */
   editable: boolean;
+  /** True for a bare caret (no selected text). */
+  collapsed: boolean;
   /** DOM range for page selections; null for input/textarea selections. */
   range: Range | null;
   control: ControlSelection | null;
@@ -20,16 +22,27 @@ export function isSelectable(text: string): boolean {
   return text.trim().length >= MIN_CHARS;
 }
 
-export function isEditable(node: Node | null): boolean {
+function editableAncestor(node: Node | null): HTMLElement | null {
   let el: Element | null = node instanceof Element ? node : (node?.parentElement ?? null);
   while (el) {
     const tag = el.tagName.toLowerCase();
-    if (tag === "input" || tag === "textarea" || tag === "select") return true;
+    if (tag === "input" || tag === "textarea") return el as HTMLElement;
     const editable = el.getAttribute("contenteditable");
-    if (editable === "" || editable === "true" || editable === "plaintext-only") return true;
+    if (editable === "" || editable === "true" || editable === "plaintext-only") {
+      return el as HTMLElement;
+    }
     el = el.parentElement;
   }
-  return false;
+  return null;
+}
+
+export function isEditable(node: Node | null): boolean {
+  return editableAncestor(node) !== null;
+}
+
+/** The input/textarea/contenteditable element a node belongs to, if any. */
+export function closestEditable(node: Node | null): HTMLElement | null {
+  return editableAncestor(node);
 }
 
 function activeTextControl(): HTMLInputElement | HTMLTextAreaElement | null {
@@ -43,7 +56,7 @@ function controlRange(control: HTMLInputElement | HTMLTextAreaElement): { start:
   try {
     const start = control.selectionStart;
     const end = control.selectionEnd;
-    if (start === null || end === null || end <= start) return null;
+    if (start === null || end === null || end < start) return null;
     return { start, end };
   } catch {
     // Some input types throw on the selection API.
@@ -100,7 +113,8 @@ export function controlSelectionRect(
 
   mirror.append(document.createTextNode(control.value.slice(0, start)));
   const span = document.createElement("span");
-  span.textContent = control.value.slice(start, end);
+  // A zero-width space gives a collapsed caret a measurable line box.
+  span.textContent = start === end ? "\u200b" : control.value.slice(start, end);
   mirror.append(span);
 
   (document.body ?? document.documentElement).append(mirror);
@@ -114,9 +128,31 @@ export function controlSelectionRect(
   if (control instanceof HTMLInputElement) {
     const lineHeight =
       Number.parseFloat(style.lineHeight) || Number.parseFloat(style.fontSize) * 1.2 || box.height;
-    return new DOMRect(rect.left, box.top + (box.height - lineHeight) / 2, rect.width, lineHeight);
+    return new DOMRect(
+      rect.left,
+      box.top + (box.height - lineHeight) / 2,
+      start === end ? 0 : rect.width,
+      lineHeight,
+    );
+  }
+  if (start === end) {
+    const lineHeight = Number.parseFloat(style.lineHeight) || rect.height || box.height;
+    return new DOMRect(rect.left, rect.top, 0, lineHeight);
   }
   return rect;
+}
+
+/** The viewport rect of a collapsed caret, falling back to its editable element. */
+function caretRect(range: Range): DOMRect | null {
+  const direct = range.getBoundingClientRect();
+  if (direct.width > 0 || direct.height > 0) return direct;
+
+  const first = typeof range.getClientRects === "function" ? range.getClientRects()[0] : undefined;
+  if (first && (first.width > 0 || first.height > 0)) return first;
+
+  const root = closestEditable(range.startContainer);
+  if (root) return root.getBoundingClientRect();
+  return null;
 }
 
 export function captureSelection(root: ShadowRoot): SelectionInfo | null {
@@ -129,31 +165,42 @@ export function captureSelection(root: ShadowRoot): SelectionInfo | null {
     if (control instanceof HTMLInputElement && control.type === "password") return null;
     const range = controlRange(control);
     if (!range) return null;
-    const text = control.value.slice(range.start, range.end);
-    if (!isSelectable(text)) return null;
+    const collapsed = range.start === range.end;
+    // A readonly field can be read and translated, but nothing can be written
+    // back and there is no caret toolbar to offer.
+    if (collapsed && control.readOnly) return null;
+    const text = collapsed ? "" : control.value.slice(range.start, range.end);
+    if (!collapsed && !isSelectable(text)) return null;
     const rect = controlSelectionRect(control, range.start, range.end);
     if (!rect) return null;
-    // A readonly field can be read and translated, but nothing can be written back.
     const editable = !control.readOnly;
-    return { text, rect, editable, range: null, control: { control, ...range } };
+    return { text, rect, editable, collapsed, range: null, control: { control, ...range } };
   }
 
   const selection = window.getSelection();
-  if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return null;
-
-  const text = selection.toString();
-  if (!isSelectable(text)) return null;
+  if (!selection || selection.rangeCount === 0) return null;
 
   const range = selection.getRangeAt(0);
   const ancestor = range.commonAncestorContainer;
   // Node.contains does not cross shadow boundaries, so also compare root nodes.
   if (root.host.contains(ancestor) || ancestor.getRootNode() === root) return null;
 
+  if (selection.isCollapsed) {
+    if (!isEditable(range.startContainer) && !isEditable(range.endContainer)) return null;
+    const rect = caretRect(range);
+    if (!rect) return null;
+    return { text: "", rect, editable: true, collapsed: true, range, control: null };
+  }
+
+  const text = selection.toString();
+  if (!isSelectable(text)) return null;
+
   const rect = range.getBoundingClientRect();
   return {
     text,
     rect,
     editable: isEditable(range.startContainer) || isEditable(range.endContainer),
+    collapsed: false,
     range,
     control: null,
   };
@@ -167,5 +214,5 @@ export function selectionRect(info: SelectionInfo): DOMRect | null {
     return controlSelectionRect(control, start, end);
   }
   if (!info.range || !info.range.startContainer.isConnected) return null;
-  return info.range.getBoundingClientRect();
+  return info.range.collapsed ? caretRect(info.range) : info.range.getBoundingClientRect();
 }

@@ -14,7 +14,7 @@ const rect = {
 } as DOMRect;
 
 function make(): Toolbar {
-  const toolbar = new Toolbar({ onTranslate: vi.fn(), onPolish: vi.fn() });
+  const toolbar = new Toolbar({ onTranslate: vi.fn(), onPolish: vi.fn(), onWrite: vi.fn() });
   document.body.append(toolbar.el);
   return toolbar;
 }
@@ -29,42 +29,60 @@ describe("Toolbar", () => {
     expect(toolbar.visible).toBe(false);
   });
 
-  it("has only translate and polish — no 「更多」", () => {
+  it("has translate, polish and write — no 「更多」", () => {
     const toolbar = make();
-    expect(buttons(toolbar)).toHaveLength(2);
+    expect(buttons(toolbar)).toHaveLength(3);
+    expect(buttons(toolbar).map((b) => b.getAttribute("aria-label"))).toEqual([
+      "翻译并解释",
+      "润色并替换",
+      "帮我写",
+    ]);
     expect(toolbar.el.querySelector('[aria-label="更多"]')).toBeNull();
     expect(toolbar.el.querySelector(".tsep")).toBeNull();
   });
 
   it("shows only translate on a read-only selection", () => {
     const toolbar = make();
-    toolbar.show(rect, { editable: false, canPolish: true });
-    const [translate, polish] = buttons(toolbar);
+    toolbar.show(rect, { editable: false, hasSelection: true, canPolish: true });
+    const [translate, polish, write] = buttons(toolbar);
     expect(translate!.hidden).toBe(false);
     expect(polish!.hidden).toBe(true);
+    expect(write!.hidden).toBe(true);
     expect(toolbar.visible).toBe(true);
   });
 
-  it("shows translate and polish in an editable field", () => {
+  it("shows all three in an editable field with a selection", () => {
     const toolbar = make();
-    toolbar.show(rect, { editable: true, canPolish: true });
-    const [translate, polish] = buttons(toolbar);
+    toolbar.show(rect, { editable: true, hasSelection: true, canPolish: true });
+    const [translate, polish, write] = buttons(toolbar);
     expect(translate!.hidden).toBe(false);
     expect(polish!.hidden).toBe(false);
+    expect(write!.hidden).toBe(false);
     expect(polish!.disabled).toBe(false);
+  });
+
+  it("shows only write for a collapsed caret in an editable field", () => {
+    const toolbar = make();
+    toolbar.show(rect, { editable: true, hasSelection: false, canPolish: false });
+    const [translate, polish, write] = buttons(toolbar);
+    expect(translate!.hidden).toBe(true);
+    expect(polish!.hidden).toBe(true);
+    expect(write!.hidden).toBe(false);
   });
 
   it("disables polish when the editable selection is too long", () => {
     const toolbar = make();
-    toolbar.show(rect, { editable: true, canPolish: false });
+    toolbar.show(rect, { editable: true, hasSelection: true, canPolish: false });
     const polish = buttons(toolbar)[1]!;
+    const write = buttons(toolbar)[2]!;
     expect(polish.disabled).toBe(true);
     expect(polish.title).toBe("选区太长，只支持翻译");
+    expect(write.hidden).toBe(false);
   });
 
   it("hides and hides again", () => {
     const toolbar = make();
-    toolbar.show(rect, { editable: true, canPolish: true });
+    toolbar.show(rect, { editable: true, hasSelection: true, canPolish: true });
     expect(toolbar.visible).toBe(true);
     toolbar.hide();
     expect(toolbar.visible).toBe(false);

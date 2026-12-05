@@ -1,7 +1,7 @@
 export type Placement = { x: number; y: number; side: "below" | "above" };
 
-/** Fallback width: two 30px buttons, 2px gap, 3px padding on each side. */
-export const TOOLBAR_W = 68;
+/** Fallback width: three 30px buttons, 2px gaps, 3px padding on each side. */
+export const TOOLBAR_W = 100;
 export const TOOLBAR_H = 36;
 const TOOLBAR_GAP = 8;
 const CARD_GAP = 14;

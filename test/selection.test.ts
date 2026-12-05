@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { captureSelection, isEditable, isSelectable } from "../src/content/selection";
+import { captureSelection, closestEditable, isEditable, isSelectable } from "../src/content/selection";
 
 const shadow = (): ShadowRoot => document.createElement("div").attachShadow({ mode: "open" });
 
@@ -37,6 +37,13 @@ describe("isEditable", () => {
     expect(isEditable(document.querySelector("div"))).toBe(true);
     expect(isEditable(document.querySelector("p"))).toBe(false);
   });
+
+  it("finds the editable root for a node", () => {
+    document.body.innerHTML = '<div contenteditable="true"><p>x</p></div>';
+    const div = document.querySelector("div")!;
+    expect(closestEditable(document.querySelector("p")!.firstChild!)).toBe(div);
+    expect(closestEditable(document.body)).toBeNull();
+  });
 });
 
 describe("captureSelection", () => {
@@ -52,6 +59,7 @@ describe("captureSelection", () => {
     const info = captureSelection(shadow());
     expect(info?.text).toBe("Hello");
     expect(info?.editable).toBe(false);
+    expect(info?.collapsed).toBe(false);
     expect(info?.control).toBeNull();
     expect(info?.range).toBe(range);
   });
@@ -118,8 +126,64 @@ describe("captureSelection", () => {
     expect(info?.editable).toBe(false);
   });
 
-  it("ignores a focused input with a collapsed caret", () => {
-    document.body.innerHTML = '<textarea>Hello world</textarea>';
+  it("captures a collapsed caret inside a textarea", () => {
+    document.body.innerHTML = "<textarea>Hello world</textarea>";
+    const area = document.querySelector("textarea")!;
+    area.focus();
+    area.setSelectionRange(3, 3);
+    area.getBoundingClientRect = () => box();
+
+    const info = captureSelection(shadow());
+    expect(info?.text).toBe("");
+    expect(info?.editable).toBe(true);
+    expect(info?.collapsed).toBe(true);
+    expect(info?.control).toEqual({ control: area, start: 3, end: 3 });
+    expect(info?.rect).toBeTruthy();
+  });
+
+  it("captures a collapsed caret inside a text input", () => {
+    document.body.innerHTML = '<input type="text" value="Hello world">';
+    const input = document.querySelector("input")!;
+    input.focus();
+    input.setSelectionRange(6, 6);
+    input.getBoundingClientRect = () => box();
+
+    const info = captureSelection(shadow());
+    expect(info?.collapsed).toBe(true);
+    expect(info?.editable).toBe(true);
+    expect(info?.control).toEqual({ control: input, start: 6, end: 6 });
+  });
+
+  it("captures a collapsed caret inside contenteditable", () => {
+    document.body.innerHTML = '<div contenteditable="true">Editable words</div>';
+    const div = document.querySelector("div")!;
+    div.getBoundingClientRect = () => box();
+    div.focus();
+    const range = document.createRange();
+    range.setStart(div.firstChild!, 4);
+    range.collapse(true);
+    window.getSelection()!.removeAllRanges();
+    window.getSelection()!.addRange(range);
+
+    const info = captureSelection(shadow());
+    expect(info?.text).toBe("");
+    expect(info?.editable).toBe(true);
+    expect(info?.collapsed).toBe(true);
+    expect(info?.range?.collapsed).toBe(true);
+    expect(info?.control).toBeNull();
+  });
+
+  it("does not capture a collapsed caret on a read-only page", () => {
+    document.body.innerHTML = "<p>Hello world</p>";
+    const range = document.createRange();
+    range.setStart(document.querySelector("p")!.firstChild!, 3);
+    range.collapse(true);
+    window.getSelection()!.addRange(range);
+    expect(captureSelection(shadow())).toBeNull();
+  });
+
+  it("does not capture a collapsed caret in a readonly control", () => {
+    document.body.innerHTML = "<textarea readonly>Hello world</textarea>";
     const area = document.querySelector("textarea")!;
     area.focus();
     area.setSelectionRange(3, 3);
