@@ -80,6 +80,14 @@ for (const item of attention) { scroll(item); }</code></pre>
   <h2>11 · 单行输入框（翻译 + 润色）</h2>
   <input id="editable-line" type="text" value="Every few months a new app promises to give you your attention back.">
 
+  <h2>12 · 帮我写：空 textarea</h2>
+  <p class="hint">把光标放进框里（不选字）→ 工具栏只出现「帮我写」；输入大意 → 生成 → 插入。</p>
+  <textarea id="write-area" rows="5" placeholder="在这里写邮件……"></textarea>
+
+  <h2>13 · 帮我写：contenteditable</h2>
+  <p class="hint">Jira / 邮件正文常用的富文本区域；生成结果应接在光标处。</p>
+  <div id="write-box" contenteditable="true" style="border:1px dashed #ddd;border-radius:8px;padding:10px 12px;min-height:70px"></div>
+
   <script>
     const long = document.getElementById("long");
     long.textContent = "What restores attention is rarely discipline. ".repeat(60);

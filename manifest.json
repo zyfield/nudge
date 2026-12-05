@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Nudge",
   "version": "0.1.0",
-  "description": "划词翻译解释，润色后替换回原文。",
+  "description": "划词翻译解释，润色或帮我写后写回页面。",
   "permissions": ["storage"],
   "host_permissions": ["https://api.deepseek.com/*"],
   "background": { "service_worker": "background.js", "type": "module" },

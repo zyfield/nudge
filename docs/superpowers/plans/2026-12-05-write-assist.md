@@ -46,11 +46,11 @@
   `{ id; kind:"write"; gist:string; text:string; context:PageContext; draft?:string }`；
   `buildWriteMessages(gist: string, selection: string, ctx: PageContext, draft?: string): ChatMessage[]`。
 
-- [ ] **Step 1: 写失败测试**：write prompt 含「只输出正文」「页面语言」、gist/draft/selection；relay 用 0.7 与 `buildWriteMessages`；`extractContext` 返回 lang，且 main 里的 h1 作为 heading 兜底。
-- [ ] **Step 2: 跑测试确认失败**。
-- [ ] **Step 3: 实现协议、context、prompts、relay**。
-- [ ] **Step 4: 跑测试确认通过**。
-- [ ] **Step 5: Commit**（`feat: write-assist prompt and protocol`）。
+- [x] **Step 1: 写失败测试**：write prompt 含「只输出正文」「页面语言」、gist/draft/selection；relay 用 0.7 与 `buildWriteMessages`；`extractContext` 返回 lang，且 main 里的 h1 作为 heading 兜底。
+- [x] **Step 2: 跑测试确认失败**。
+- [x] **Step 3: 实现协议、context、prompts、relay**。
+- [x] **Step 4: 跑测试确认通过**。
+- [x] **Step 5: Commit**（`feat: write-assist prompt and protocol`）。
 
 ---
 
@@ -67,11 +67,11 @@
   `{ text:"", editable:true, collapsed:true, range/control, rect }`；`closestEditable(node): HTMLElement | null`。
 - Produces: `ToolbarCaps = { editable; hasSelection; canPolish }`；`ToolbarHandlers.onWrite()`。
 
-- [ ] **Step 1: 写失败测试**：textarea / input / contenteditable 折叠光标可捕获；readonly 与只读页面折叠光标返回 null；password 仍 null；工具栏三按钮、光标只显示「帮我写」、只读选区不显示「帮我写」。
-- [ ] **Step 2: 跑测试确认失败**。
-- [ ] **Step 3: 实现 selection 与 toolbar**。
-- [ ] **Step 4: 跑测试确认通过**。
-- [ ] **Step 5: Commit**（`feat: caret toolbar and write button`）。
+- [x] **Step 1: 写失败测试**：textarea / input / contenteditable 折叠光标可捕获；readonly 与只读页面折叠光标返回 null；password 仍 null；工具栏三按钮、光标只显示「帮我写」、只读选区不显示「帮我写」。
+- [x] **Step 2: 跑测试确认失败**。
+- [x] **Step 3: 实现 selection 与 toolbar**。
+- [x] **Step 4: 跑测试确认通过**。
+- [x] **Step 5: Commit**（`feat: caret toolbar and write button`）。
 
 ---
 
@@ -87,11 +87,11 @@
   非折叠委托 `replaceSelection`；contenteditable 优先 `execCommand("insertText")`，失败用 DOM text node）。
 - Produces: `Toast.show(root, rect, onUndo, label?)`（默认「已替换」）。
 
-- [ ] **Step 1: 写失败测试**：折叠 Range 插入文本并撤回；非折叠 Range 委托替换；execCommand 成功时调用它且撤回调用 undo。
-- [ ] **Step 2: 跑测试确认失败**。
-- [ ] **Step 3: 实现插入与 toast 文案**。
-- [ ] **Step 4: 跑测试确认通过**。
-- [ ] **Step 5: Commit**（`feat: insert generated text with undo`）。
+- [x] **Step 1: 写失败测试**：折叠 Range 插入文本并撤回；非折叠 Range 委托替换；execCommand 成功时调用它且撤回调用 undo。
+- [x] **Step 2: 跑测试确认失败**。
+- [x] **Step 3: 实现插入与 toast 文案**。
+- [x] **Step 4: 跑测试确认通过**。
+- [x] **Step 5: Commit**（`feat: insert generated text with undo`）。
 
 ---
 
@@ -107,11 +107,11 @@
   `Card.open("write", quote, rect, anchor)` 打开表单；
   `Card.startWriteAnswer(gist)` 切到流式结果；`Card.resultText` 返回写入文本。
 
-- [ ] **Step 1: 写失败测试**：打开 write 出现 textarea 与「生成」；输入后点生成回调 gist；`startWriteAnswer` 后 feed 显示草稿，`finish("stop")` 启用「插入」并回调；`finish("length")` 禁用；有选区时按钮文案「替换」→ 改为「插入」始终不变（按设计：结果接在选区后）。
-- [ ] **Step 2: 跑测试确认失败**。
-- [ ] **Step 3: 实现 Card write 模式与样式**。
-- [ ] **Step 4: 跑测试确认通过**。
-- [ ] **Step 5: Commit**（`feat: write-assist card`）。
+- [x] **Step 1: 写失败测试**：打开 write 出现 textarea 与「生成」；输入后点生成回调 gist；`startWriteAnswer` 后 feed 显示草稿，`finish("stop")` 启用「插入」并回调；`finish("length")` 禁用；有选区时抬头提示接在选中文字后面，按钮仍叫「插入」。
+- [x] **Step 2: 跑测试确认失败**。
+- [x] **Step 3: 实现 Card write 模式与样式**。
+- [x] **Step 4: 跑测试确认通过**。
+- [x] **Step 5: Commit**（`feat: write-assist card`）。
 
 ---
 
@@ -125,11 +125,11 @@
 - Consumes: Task 1–4 的接口。
 - Produces: 可编辑光标/选区 → 工具栏；「帮我写」→ 表单 → 生成 → 插入 → 撤回。
 
-- [ ] **Step 1: 接 `onWrite`、`onWriteSubmit`、`onInsertWrite`；`capsFor` 加 `hasSelection`。**
-- [ ] **Step 2: 光标工具栏出现/收起：`input` 时隐藏并 700ms 后重开；`focusin` 与方向键触发刷新。**
-- [ ] **Step 3: 插入：control 用 `replaceInControl` 在光标/选区末尾插；DOM 用折叠 Range；toast「已插入」。**
-- [ ] **Step 4: 错误重试：`lastRequest.kind === "write"` 重新 `startWriteAnswer` 并重发。**
-- [ ] **Step 5: 手动验证夹具页；Commit**（`feat: wire write assist into content script`）。
+- [x] **Step 1: 接 `onWrite`、`onWriteSubmit`、`onInsertWrite`；`capsFor` 加 `hasSelection`。**
+- [x] **Step 2: 光标工具栏出现/收起：`input` 时隐藏并 700ms 后重开；`focusin` 与方向键触发刷新。**
+- [x] **Step 3: 插入：control 用 `replaceInControl` 在光标/选区末尾插；DOM 用折叠 Range；toast「已插入」。**
+- [x] **Step 4: 错误重试：`lastRequest.kind === "write"` 重新 `startWriteAnswer` 并重发。**
+- [x] **Step 5: 手动验证夹具页；Commit**（`feat: wire write assist into content script`）。
 
 ---
 
@@ -139,8 +139,8 @@
 - Modify: `test/manual.html`、`docs/manual-test.md`、`README.md`、`docs/design.md`
 - Create: `tools/e2e-write.mjs`（可选，若时间允许）
 
-- [ ] **Step 1: 夹具页加一节「帮我写」：空 textarea、contenteditable、带选区的输入框。**
-- [ ] **Step 2: 手动清单补：光标出现、只读不出现、生成、插入、撤回、截断、打字收起。**
-- [ ] **Step 3: README / 设计文档补用法与隐私说明。**
-- [ ] **Step 4: `npm run typecheck`、`npm test`、`npm run build` 全绿。**
-- [ ] **Step 5: Commit**（`docs: write-assist usage and fixture`）。
+- [x] **Step 1: 夹具页加一节「帮我写」：空 textarea、contenteditable、带选区的输入框。**
+- [x] **Step 2: 手动清单补：光标出现、只读不出现、生成、插入、撤回、截断、打字收起。**
+- [x] **Step 3: README / 设计文档补用法与隐私说明。**
+- [x] **Step 4: `npm run typecheck`、`npm test`、`npm run build` 全绿。**
+- [x] **Step 5: Commit**（`docs: write-assist usage and fixture`）。

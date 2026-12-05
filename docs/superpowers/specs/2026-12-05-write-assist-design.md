@@ -160,7 +160,8 @@ type Request =
     };
 ```
 
-`PageContext` 增加可选 `lang?: string`（`document.documentElement.lang` 兜底 `navigator.language`）。
+`PageContext` 增加可选 `lang?: string`（只认 `document.documentElement.lang`；没有就省略，
+让模型从标题、草稿和上下文推断，避免把用户浏览器的界面语言误当成页面语言）。
 
 流程：
 

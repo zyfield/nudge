@@ -34,10 +34,10 @@ async function main() {
   const selected = await evaluate(tab, selectInControl("editable-area", 0, 26));
   await sleep(450);
   const editable = await evaluate(tab, toolbarButtons);
-  if (JSON.stringify(visible(editable)) !== JSON.stringify(["翻译并解释", "润色并替换"])) {
+  if (JSON.stringify(visible(editable)) !== JSON.stringify(["翻译并解释", "润色并替换", "帮我写"])) {
     throw new Error(`editable toolbar wrong: ${JSON.stringify(editable)}`);
   }
-  await screenshot(tab, "editable-two-buttons.png");
+  await screenshot(tab, "editable-three-buttons.png");
 
   // 3) polish card
   const clicked = await evaluate(tab, `
