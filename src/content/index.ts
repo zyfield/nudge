@@ -1,4 +1,5 @@
 import { extractContext, isCrossBlock } from "./context";
+import { ChatSession } from "./chat-session";
 import { captureSelection, type SelectionInfo } from "./selection";
 import { Card } from "./ui/card";
 import { ensureHost, el, setTheme } from "./ui/host";
@@ -15,6 +16,8 @@ let keepalive: number | undefined;
 let debounce: number | undefined;
 let lastRequest: Request | null = null;
 let menu: HTMLDivElement | null = null;
+const session = new ChatSession();
+let answer = "";
 
 const toolbar = new Toolbar({
   onTranslate: () => startTranslate(),
@@ -110,6 +113,8 @@ function openCard(mode: "translate" | "polish"): boolean {
   if (!current) return false;
   const anchor = toolbar.anchor;
   if (!anchor) return false;
+  session.reset();
+  answer = "";
   card.open(mode, current.text, current.range.getBoundingClientRect(), anchor);
   return true;
 }
@@ -141,13 +146,15 @@ function startPolish(tone: Tone | null): void {
 function sendChat(question: string): void {
   const payload = selectionPayload();
   if (!payload) return;
+  session.append("user", question);
+  answer = "";
   card.startChatAnswer(question);
   send({
     id: newId(),
     kind: "chat",
     text: payload.text,
     context: payload.context,
-    history: [],
+    history: session.history(),
     question,
   });
 }
@@ -163,9 +170,12 @@ function onMessage(response: Response): void {
   }
   switch (response.event) {
     case "delta":
+      if (lastRequest?.kind === "chat") answer += response.text;
       card.feed(response.text);
       break;
     case "done":
+      if (lastRequest?.kind === "chat" && answer) session.append("assistant", answer);
+      answer = "";
       card.finish(response.finish);
       activeId = null;
       stopKeepalive();
@@ -227,6 +237,8 @@ function closeCard(abort: boolean): void {
   if (abort) abortActive();
   card.close();
   closeMenu();
+  session.reset();
+  answer = "";
 }
 
 function onPointerDown(event: Event): void {
