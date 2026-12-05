@@ -1,2 +1,57 @@
-// Service worker entry — wired up in Task 6.
-console.log("[nudge] background ready");
+import { ApiError, streamCompletion } from "./api";
+import { createRelay } from "./relay";
+import { getSettings } from "../shared/settings";
+import type { Request, Response } from "../shared/protocol";
+
+const relay = createRelay({ getSettings, stream: streamCompletion });
+
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== "nudge") return;
+  port.onMessage.addListener((message: Request) => {
+    void relay.handle(message, (response: Response) => {
+      try {
+        port.postMessage(response);
+      } catch {
+        // port already gone
+      }
+    });
+  });
+  port.onDisconnect.addListener(() => relay.abortAll());
+});
+
+async function testConnection(): Promise<{ ok: boolean; code?: string }> {
+  const settings = await getSettings();
+  if (!settings.apiKey) return { ok: false, code: "no_key" };
+  try {
+    await streamCompletion({
+      apiKey: settings.apiKey,
+      model: settings.model,
+      messages: [{ role: "user", content: "ping" }],
+      maxTokens: 4,
+      temperature: 0,
+      signal: new AbortController().signal,
+      onDelta: () => {},
+    });
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, code: err instanceof ApiError ? err.code : "network" };
+  }
+}
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  const kind = (message as { kind?: string } | null)?.kind;
+  if (kind === "test_connection") {
+    void testConnection().then(sendResponse);
+    return true;
+  }
+  if (kind === "open_options") {
+    void chrome.runtime.openOptionsPage();
+    sendResponse({ ok: true });
+    return true;
+  }
+  return false;
+});
+
+chrome.action.onClicked.addListener(() => {
+  void chrome.runtime.openOptionsPage();
+});

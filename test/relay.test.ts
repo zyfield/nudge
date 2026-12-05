@@ -1,0 +1,103 @@
+import { describe, expect, it, vi } from "vitest";
+import { createRelay } from "../src/background/relay";
+import type { StreamOptions } from "../src/background/api";
+import type { PageContext, Request, Response } from "../src/shared/protocol";
+
+const ctx: PageContext = { title: "T", heading: "H", before: "b", after: "a", truncated: false };
+
+const flush = () => new Promise<void>((resolve) => setTimeout(resolve, 10));
+
+function collect(): { sent: Response[]; send: (r: Response) => void } {
+  const sent: Response[] = [];
+  return { sent, send: (r) => sent.push(r) };
+}
+
+describe("relay", () => {
+  it("answers pong to ping", async () => {
+    const relay = createRelay({
+      getSettings: async () => ({ apiKey: "k", model: "deepseek-flash" }),
+      stream: vi.fn(),
+    });
+    const { sent, send } = collect();
+    await relay.handle({ id: "p", kind: "ping" }, send);
+    expect(sent).toEqual([{ id: "p", event: "pong" }]);
+  });
+
+  it("errors with no_key when the key is empty", async () => {
+    const relay = createRelay({
+      getSettings: async () => ({ apiKey: "", model: "deepseek-flash" }),
+      stream: vi.fn(),
+    });
+    const { sent, send } = collect();
+    await relay.handle({ id: "1", kind: "translate", text: "x", context: ctx }, send);
+    expect(sent.at(-1)).toMatchObject({ id: "1", event: "error", code: "no_key" });
+  });
+
+  it("forwards deltas and done", async () => {
+    const stream = vi.fn(async (opts: { onDelta: (t: string) => void }) => {
+      opts.onDelta("早");
+      opts.onDelta("安");
+      return { finish: "stop" };
+    });
+    const relay = createRelay({
+      getSettings: async () => ({ apiKey: "k", model: "deepseek-flash" }),
+      stream,
+    });
+    const { sent, send } = collect();
+    await relay.handle({ id: "2", kind: "translate", text: "x", context: ctx }, send);
+    expect(sent.map((r) => r.event)).toEqual(["delta", "delta", "done"]);
+    const opts = stream.mock.calls[0]![0] as unknown as {
+      messages: Array<{ content: string }>;
+      maxTokens: number;
+      temperature: number;
+    };
+    expect(opts.messages.at(-1)!.content).toContain("译文：");
+    expect(opts.temperature).toBe(0.3);
+    expect(opts.maxTokens).toBe(800);
+  });
+
+  it("uses the tone for polish requests", async () => {
+    const stream = vi.fn(async (_opts: StreamOptions) => ({ finish: "stop" }));
+    const relay = createRelay({
+      getSettings: async () => ({ apiKey: "k", model: "deepseek-flash" }),
+      stream,
+    });
+    const { send } = collect();
+    await relay.handle({ id: "3", kind: "polish", text: "x", context: ctx, tone: "casual" }, send);
+    const opts = stream.mock.calls[0]![0];
+    expect(opts.messages.at(-1)!.content).toContain("更口语");
+    expect(opts.temperature).toBe(0.7);
+  });
+
+  it("aborts the matching controller only", async () => {
+    let seen: AbortSignal | undefined;
+    const stream = vi.fn(async (opts: { signal: AbortSignal }) => {
+      seen = opts.signal;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return {};
+    });
+    const relay = createRelay({
+      getSettings: async () => ({ apiKey: "k", model: "deepseek-flash" }),
+      stream,
+    });
+    const { send } = collect();
+    const req: Request = { id: "a", kind: "translate", text: "x", context: ctx };
+    const running = relay.handle(req, send);
+    relay.abort("a");
+    expect(seen?.aborted).toBe(true);
+    await running;
+  });
+
+  it("reacts to an aborted stream quietly", async () => {
+    const relay = createRelay({
+      getSettings: async () => ({ apiKey: "k", model: "deepseek-flash" }),
+      stream: vi.fn(async () => {
+        throw Object.assign(new Error("aborted"), { code: "aborted" });
+      }),
+    });
+    const { sent, send } = collect();
+    await relay.handle({ id: "4", kind: "translate", text: "x", context: ctx }, send);
+    await flush();
+    expect(sent.some((r) => r.event === "error")).toBe(false);
+  });
+});
