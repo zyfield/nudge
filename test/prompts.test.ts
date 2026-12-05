@@ -67,12 +67,14 @@ describe("prompts", () => {
     );
     expect(msgs[0]!.content).toContain("只输出正文");
     expect(msgs[0]!.content).toContain("页面/输入框");
+    expect(msgs[0]!.content).toContain("完整内容");
     const last = msgs.at(-1)!.content;
     expect(last).toContain("谢谢对方的解释");
     expect(last).toContain("The Quiet Hour");
     expect(last).toContain("en");
     expect(last).toContain("Hi team, here is the current plan.");
     expect(last).toContain("the selected sentence");
+    expect(last).toContain("完整草稿");
     expect(last).toContain("只输出正文");
   });
 

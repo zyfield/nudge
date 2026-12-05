@@ -3,8 +3,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import {
-  Cdp, OUT, PORT, ROOT, evaluate, json, openPage, screenshot, seedKey, serve, sleep,
-  toolbarButtons, waitFor,
+  Cdp, OUT, PORT, ROOT, evaluate, json, openPage, screenshot, seedKey, selectInControl, serve,
+  sleep, toolbarButtons, waitFor,
 } from "./e2e-lib.mjs";
 
 const visible = (state) => state.buttons.filter((b) => b.visible).map((b) => b.label);
@@ -151,7 +151,49 @@ async function main() {
   await sleep(400);
   const restored = await evaluate(tab, `document.getElementById("write-area").value`);
 
-  // 5) the same flow in a contenteditable host (Gmail / Jira path)
+  // 5) selection in a textarea: the form is prefilled with the selected text,
+  // the user can edit it, and inserting replaces the selection.
+  const originalArea = await evaluate(tab, `document.getElementById("editable-area").value`);
+  const selected = await evaluate(tab, selectInControl("editable-area", 0, 26));
+  await sleep(500);
+  const selectionToolbar = await evaluate(tab, toolbarButtons);
+  if (
+    JSON.stringify(visible(selectionToolbar)) !==
+    JSON.stringify(["翻译并解释", "润色并替换", "帮我写"])
+  ) {
+    throw new Error(`selection toolbar wrong: ${JSON.stringify(selectionToolbar)}`);
+  }
+  if (!(await evaluate(tab, clickWrite))) throw new Error("selection write button missing");
+  await sleep(400);
+  const seeded = await evaluate(
+    tab,
+    `document.getElementById("nudge-host")?.shadowRoot?.querySelector(".write-input")?.value || ""`,
+  );
+  if (seeded !== selected) {
+    throw new Error(`selection was not prefilled: ${JSON.stringify({ seeded, selected })}`);
+  }
+  await evaluate(tab, fillGist("谢谢对方的解释，说明我们下周三才能上线。"));
+  const selectionGenerate = await evaluate(tab, clickPrimary);
+  if (selectionGenerate !== "clicked") {
+    throw new Error(`selection generate failed: ${selectionGenerate}`);
+  }
+  const selectionDraft = await waitForDraft(tab);
+  const selectionReplace = await evaluate(tab, clickPrimary);
+  if (selectionReplace !== "clicked") {
+    throw new Error(`selection replace failed: ${selectionReplace}`);
+  }
+  await sleep(500);
+  const afterReplace = await evaluate(tab, `document.getElementById("editable-area").value`);
+  const replaceToast = await evaluate(
+    tab,
+    `document.getElementById("nudge-host")?.shadowRoot?.querySelector(".toast")?.textContent || ""`,
+  );
+  await screenshot(tab, "write-5-selection-replaced.png");
+  const selectionUndo = await evaluate(tab, clickUndo);
+  await sleep(400);
+  const afterSelectionUndo = await evaluate(tab, `document.getElementById("editable-area").value`);
+
+  // 6) the same flow in a contenteditable host (Gmail / Jira path)
   await evaluate(tab, caretIn("write-box"));
   await sleep(500);
   const boxToolbar = await evaluate(tab, toolbarButtons);
@@ -172,7 +214,54 @@ async function main() {
   const boxUndone = await evaluate(tab, clickUndo);
   await sleep(400);
   const boxRestored = await evaluate(tab, `document.getElementById("write-box").textContent`);
-  await screenshot(tab, "write-5-contenteditable.png");
+  await screenshot(tab, "write-6-contenteditable.png");
+
+  // 7) selection in contenteditable: prefill + replace through the editing command
+  const boxOriginal = "The premise is flattering. It assumes the mind is a muscle.";
+  await evaluate(tab, `document.getElementById("write-box").textContent = ${JSON.stringify(boxOriginal)}`);
+  const boxSelected = await evaluate(
+    tab,
+    `(() => {
+      const el = document.getElementById("write-box");
+      el.focus();
+      const node = el.firstChild;
+      const range = document.createRange();
+      range.setStart(node, 0);
+      range.setEnd(node, 26);
+      const sel = getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, composed: true }));
+      return sel.toString();
+    })()`,
+  );
+  await sleep(500);
+  const boxSelectionToolbar = await evaluate(tab, toolbarButtons);
+  if (!(await evaluate(tab, clickWrite))) throw new Error("contenteditable selection write missing");
+  await sleep(400);
+  const boxSeeded = await evaluate(
+    tab,
+    `document.getElementById("nudge-host")?.shadowRoot?.querySelector(".write-input")?.value || ""`,
+  );
+  if (boxSeeded !== boxSelected) {
+    throw new Error(`contenteditable selection not prefilled: ${JSON.stringify({ boxSeeded, boxSelected })}`);
+  }
+  await evaluate(tab, fillGist("谢谢对方的解释，说明我们下周三才能上线。"));
+  const boxSelGenerate = await evaluate(tab, clickPrimary);
+  if (boxSelGenerate !== "clicked") throw new Error(`contenteditable selection generate failed: ${boxSelGenerate}`);
+  const boxSelDraft = await waitForDraft(tab);
+  const boxSelReplace = await evaluate(tab, clickPrimary);
+  if (boxSelReplace !== "clicked") throw new Error(`contenteditable selection replace failed: ${boxSelReplace}`);
+  await sleep(500);
+  const boxAfterReplace = await evaluate(tab, `document.getElementById("write-box").textContent`);
+  const boxReplaceToast = await evaluate(
+    tab,
+    `document.getElementById("nudge-host")?.shadowRoot?.querySelector(".toast")?.textContent || ""`,
+  );
+  await screenshot(tab, "write-7-contenteditable-selection.png");
+  const boxSelUndo = await evaluate(tab, clickUndo);
+  await sleep(400);
+  const boxAfterUndo = await evaluate(tab, `document.getElementById("write-box").textContent`);
 
   const result = {
     caretButtons: visible(caretToolbar),
@@ -183,12 +272,27 @@ async function main() {
     toastVisible: toast,
     undone,
     restored: restored === "",
+    selectionButtons: visible(selectionToolbar),
+    selectionSeeded: seeded === selected,
+    selectionGenerated: selectionDraft.slice(0, 80),
+    selectionReplaced: afterReplace !== originalArea && !afterReplace.startsWith(selected),
+    selectionToast: replaceToast.includes("已替换"),
+    selectionUndoClicked: selectionUndo,
+    selectionRestored: afterSelectionUndo === originalArea,
     boxButtons: visible(boxToolbar),
     boxGenerated: boxDraft.slice(0, 80),
     boxInserted: (boxText ?? "").length > 0,
     boxToastVisible: boxToast,
     boxUndone,
     boxRestored: (boxRestored ?? "") === "",
+    boxSelectionButtons: visible(boxSelectionToolbar),
+    boxSelectionSeeded: boxSeeded === boxSelected,
+    boxSelectionGenerated: boxSelDraft.slice(0, 80),
+    boxSelectionReplaced:
+      boxAfterReplace !== boxOriginal && !boxAfterReplace.startsWith("The premise is flattering."),
+    boxSelectionToast: boxReplaceToast.includes("已替换"),
+    boxSelectionUndone: boxSelUndo,
+    boxSelectionRestored: boxAfterUndo === boxOriginal,
   };
   fs.mkdirSync(OUT, { recursive: true });
   fs.writeFileSync(path.join(OUT, "write.json"), JSON.stringify(result, null, 2));
@@ -200,10 +304,20 @@ async function main() {
     !result.toastVisible ||
     !result.undone ||
     !result.restored ||
+    !result.selectionSeeded ||
+    !result.selectionReplaced ||
+    !result.selectionToast ||
+    !result.selectionUndoClicked ||
+    !result.selectionRestored ||
     !result.boxInserted ||
     !result.boxToastVisible ||
     !result.boxUndone ||
-    !result.boxRestored
+    !result.boxRestored ||
+    !result.boxSelectionSeeded ||
+    !result.boxSelectionReplaced ||
+    !result.boxSelectionToast ||
+    !result.boxSelectionUndone ||
+    !result.boxSelectionRestored
   ) {
     throw new Error("write flow incomplete");
   }

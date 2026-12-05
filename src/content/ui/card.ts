@@ -113,7 +113,12 @@ export class Card {
       this.buildWrite(quote);
       this.el.style.display = "flex";
       this.reposition(rect, toolbar);
-      window.setTimeout(() => this.writeInput?.focus(), 0);
+      window.setTimeout(() => {
+        const area = this.writeInput;
+        if (!area) return;
+        area.focus();
+        area.setSelectionRange(area.value.length, area.value.length);
+      }, 0);
       return;
     }
 
@@ -193,19 +198,21 @@ export class Card {
   }
 
   private buildWrite(quote: string): void {
-    this.quoteEl.textContent = quote ? "帮我写 · 接在选中文字后面" : "帮我写";
-    this.hint.textContent = "结合本页上下文；生成后先检查，再插入";
-
+    this.quoteEl.textContent = quote ? "帮我写 · 替换选中的文字" : "帮我写";
+    this.hint.textContent = quote
+      ? "默认填入选中的文字，可改；只会替换这一段"
+      : "结合本页上下文；生成后先检查，再插入";
     const label = el("div", "label", "想写什么");
     const area = el("textarea", "write-input");
     area.rows = 4;
     area.setAttribute("aria-label", "想写什么");
     area.placeholder = "写下想说的内容或大意，比如：谢谢对方的解释，说明我们下周三才能上线。";
+    area.value = quote;
     this.writeInput = area;
 
     const generate = el("button", "btn primary", "生成");
     generate.type = "button";
-    generate.disabled = true;
+    generate.disabled = !area.value.trim();
     area.addEventListener("input", () => {
       generate.disabled = !area.value.trim();
     });
@@ -249,7 +256,7 @@ export class Card {
 
     this.hint.textContent = "正在结合页面上下文生成…";
     this.foot.replaceChildren();
-    this.insertBtn = el("button", "btn primary", "插入");
+    this.insertBtn = el("button", "btn primary", this.writeHasSelection ? "替换" : "插入");
     this.insertBtn.type = "button";
     this.insertBtn.disabled = true;
     this.insertBtn.addEventListener("click", () => this.handlers.onInsertWrite());
@@ -360,8 +367,9 @@ export class Card {
         return;
       }
       if (this.insertBtn) this.insertBtn.disabled = finishReason !== "stop";
+      const action = this.writeHasSelection ? "替换" : "插入";
       this.hint.textContent =
-        finishReason === "stop" ? "检查一下，再插入" : "输出被截断，不能插入";
+        finishReason === "stop" ? `检查一下，再${action}` : `输出被截断，不能${action}`;
       this.scheduleReposition();
       return;
     }

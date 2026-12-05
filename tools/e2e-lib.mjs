@@ -74,6 +74,11 @@ export async function findNudgeWorker() {
 /** Write the API key through the options page (extension context, no SW needed). */
 export async function seedKey(browser, key) {
   const tab = await openPage(browser, `chrome-extension://${EXTENSION_ID}/options.html`);
+  // On a fresh profile the extension APIs can be a beat behind the document.
+  await waitFor(
+    () => evaluate(tab, "typeof chrome !== 'undefined' && !!chrome.storage?.local"),
+    { label: "extension storage" },
+  );
   const stored = await evaluate(
     tab,
     `chrome.storage.local

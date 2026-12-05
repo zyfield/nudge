@@ -137,6 +137,40 @@ describe("insertAtRange", () => {
     expect(p.textContent).toBe("Hello world");
   });
 
+  it("replaces a contenteditable selection through the editing command", () => {
+    document.body.innerHTML = '<div contenteditable="true">Hello world</div>';
+    const div = document.querySelector("div")!;
+    div.focus();
+    const range = document.createRange();
+    range.setStart(div.firstChild!, 0);
+    range.setEnd(div.firstChild!, 5);
+
+    const exec = vi.fn((_command: string, _show: boolean, text?: string) => {
+      if (text) div.textContent = `${text} world`;
+      return true;
+    });
+    Object.defineProperty(document, "execCommand", { value: exec, configurable: true });
+
+    const handle = insertAtRange(range, "Hi")!;
+    expect(exec).toHaveBeenCalledWith("insertText", false, "Hi");
+    expect(div.textContent).toBe("Hi world");
+    handle.undo();
+    expect(exec).toHaveBeenCalledWith("undo");
+  });
+
+  it("replaces a contenteditable selection without the editing command", () => {
+    document.body.innerHTML = '<div contenteditable="true">Hello world</div>';
+    const div = document.querySelector("div")!;
+    const range = document.createRange();
+    range.setStart(div.firstChild!, 0);
+    range.setEnd(div.firstChild!, 5);
+
+    const handle = insertAtRange(range, "Hi")!;
+    expect(div.textContent).toBe("Hi world");
+    handle.undo();
+    expect(div.textContent).toBe("Hello world");
+  });
+
   it("uses the editing command when the browser supports it", () => {
     document.body.innerHTML = '<div contenteditable="true">Hello</div>';
     const div = document.querySelector("div")!;

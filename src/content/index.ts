@@ -247,13 +247,14 @@ function insertWrite(): void {
 
   let handle: ReturnType<typeof replaceInControl> = null;
   if (current.control) {
-    // Insert after the caret / selection, never over the user's existing text.
-    const { control, end } = current.control;
-    handle = replaceInControl(control, end, end, "", text, rect);
+    // Replace the selection, or insert at the caret when nothing is selected.
+    const { control, start, end } = current.control;
+    handle = replaceInControl(control, start, end, current.text, text, rect);
   } else if (current.range) {
-    const range = current.range.cloneRange();
-    range.collapse(false);
-    handle = insertAtRange(range, text);
+    // The page may have changed while the dialog was open; never replace a
+    // different span than the one the user asked about.
+    if (current.range.toString() !== current.text) return;
+    handle = insertAtRange(current.range, text);
   }
   if (!handle) return;
 
@@ -261,7 +262,12 @@ function insertWrite(): void {
   // popping back up over the text we just wrote.
   suppressRefreshUntil = Date.now() + 500;
   window.clearTimeout(typingIdle);
-  toast.show(overlay.root, handle.rect, () => handle.undo(), "已插入");
+  toast.show(
+    overlay.root,
+    handle.rect,
+    () => handle.undo(),
+    current.text.length > 0 ? "已替换" : "已插入",
+  );
   closeCard(true);
   toolbar.hide();
 }

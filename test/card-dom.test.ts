@@ -117,6 +117,32 @@ describe("Card write mode", () => {
   it("mentions the selection in the header when there is one", () => {
     const { card } = makeCard();
     card.open("write", "selected words", rect, anchor);
-    expect(card.el.textContent).toContain("接在选中文字后面");
+    expect(card.el.textContent).toContain("替换选中的文字");
+  });
+
+  it("prefills the selection as editable content and labels the action replace", () => {
+    const { card, handlers } = makeCard();
+    card.open("write", "selected words", rect, anchor);
+
+    const area = card.el.querySelector<HTMLTextAreaElement>(".write-input")!;
+    expect(area.value).toBe("selected words");
+    const generate = button(card, "生成")!;
+    expect(generate.disabled).toBe(false);
+
+    area.value = "edited words";
+    area.dispatchEvent(new Event("input", { bubbles: true }));
+    generate.click();
+    expect(handlers.onWriteSubmit).toHaveBeenCalledWith("edited words");
+  });
+
+  it("labels the result action replace when there was a selection", () => {
+    const { card } = makeCard();
+    card.open("write", "selected words", rect, anchor);
+    card.startWriteAnswer("gist");
+    card.feed("Draft");
+    card.finish("stop");
+    expect(button(card, "替换")).toBeTruthy();
+    expect(button(card, "插入")).toBeUndefined();
+    expect(card.el.textContent).toContain("再替换");
   });
 });

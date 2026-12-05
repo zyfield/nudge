@@ -76,17 +76,19 @@ export function replaceInControl(
  */
 export function insertAtRange(range: Range, text: string): UndoHandle | null {
   if (!range.startContainer.isConnected) return null;
-  if (!range.collapsed) return replaceSelection(range, text);
 
   const editable = closestEditable(range.startContainer);
-  if (!editable) return null;
   const rect = range.getBoundingClientRect();
   const saved = range.cloneRange();
-
   const contentEditable =
+    editable !== null &&
     editable.getAttribute("contenteditable") !== null &&
     editable.getAttribute("contenteditable") !== "false";
-  if (contentEditable && typeof document.execCommand === "function") {
+
+  // Rich editors (Gmail, Jira) keep their own model in sync only when the
+  // browser's editing command runs. With a selection, the same command
+  // replaces the selected text.
+  if (editable && contentEditable && typeof document.execCommand === "function") {
     editable.focus({ preventScroll: true });
     const selection = window.getSelection();
     if (selection) {
@@ -113,6 +115,9 @@ export function insertAtRange(range: Range, text: string): UndoHandle | null {
       }
     }
   }
+
+  if (!range.collapsed) return replaceSelection(range, text);
+  if (!editable) return null;
 
   const node = document.createTextNode(text);
   editable.focus({ preventScroll: true });

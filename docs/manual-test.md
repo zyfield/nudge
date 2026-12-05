@@ -14,7 +14,7 @@ msedge --headless=new --remote-debugging-port=9223 \
 # 2. 跑场景（会写截图与 json 到 .tmp/e2e/）
 node tools/e2e-translate.mjs   # 只读工具栏 → 翻译卡片 → 流式
 node tools/e2e-polish.mjs      # 可编辑工具栏 → 润色 → 换语气 → 替换 → 撤回
-node tools/e2e-write.mjs       # 光标工具栏 → 帮我写 → 生成 → 插入 → 撤回（textarea + contenteditable）
+node tools/e2e-write.mjs       # 光标工具栏 → 帮我写 → 生成 → 替换/插入 → 撤回（textarea + contenteditable）
 ```
 
 `tools/e2e-*.mjs` 会从 `key.txt` 读 Key 写进扩展存储，截图在 `.tmp/e2e/`。
@@ -72,9 +72,11 @@ node tools/e2e-write.mjs       # 光标工具栏 → 帮我写 → 生成 → �
 - [ ] 点「插入」→ 文字写到光标处；焦点回到输入框；出现「已插入 · 撤回」
 - [ ] 点「撤回」→ 插入的文字消失
 - [ ] 在 contenteditable（Jira / Gmail 类）里重复上面流程 → 文字写进正文，撤回能恢复
-- [ ] 有选中文字时点「帮我写」→ 草稿生成后「插入」接在选区末尾，**不覆盖**选中文字
+- [ ] 有选中文字时点「帮我写」→ 对话框预填选中的文字（可改），主按钮是「替换」
+- [ ] 点「替换」→ 选中的文字被替换成草稿，出现「已替换 · 撤回」；撤回后原文恢复
+- [ ] 没有选中文字时主按钮是「插入」，写到光标处
 - [ ] 生成中按 Esc / 点页面外 → 卡片关闭，请求中止
-- [ ] 输出被截断 → 「插入」置灰，提示「输出被截断，不能插入」
+- [ ] 输出被截断 → 写回按钮置灰，提示「输出被截断，不能插入」
 - [ ] 只读页面没有「帮我写」；readonly 输入框也没有
 - [ ] 卡片里的输入与页面打字互不干扰（在卡片里输入不会让工具栏消失/重现）
 

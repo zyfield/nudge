@@ -83,8 +83,8 @@
 - Test: `test/replace.test.ts`
 
 **Interfaces:**
-- Produces: `insertAtRange(range: Range, text: string): UndoHandle | null`（折叠 Range 插入；
-  非折叠委托 `replaceSelection`；contenteditable 优先 `execCommand("insertText")`，失败用 DOM text node）。
+- Produces: `insertAtRange(range: Range, text: string): UndoHandle | null`（折叠 Range 插入；非折叠 Range
+  替换；contenteditable 优先 `execCommand("insertText")`，失败用 DOM）。
 - Produces: `Toast.show(root, rect, onUndo, label?)`（默认「已替换」）。
 
 - [x] **Step 1: 写失败测试**：折叠 Range 插入文本并撤回；非折叠 Range 委托替换；execCommand 成功时调用它且撤回调用 undo。
@@ -107,7 +107,7 @@
   `Card.open("write", quote, rect, anchor)` 打开表单；
   `Card.startWriteAnswer(gist)` 切到流式结果；`Card.resultText` 返回写入文本。
 
-- [x] **Step 1: 写失败测试**：打开 write 出现 textarea 与「生成」；输入后点生成回调 gist；`startWriteAnswer` 后 feed 显示草稿，`finish("stop")` 启用「插入」并回调；`finish("length")` 禁用；有选区时抬头提示接在选中文字后面，按钮仍叫「插入」。
+- [x] **Step 1: 写失败测试**：打开 write 出现 textarea 与「生成」；输入后点生成回调 gist；`startWriteAnswer` 后 feed 显示草稿，`finish("stop")` 启用「替换 / 插入」并回调；`finish("length")` 禁用；有选区时预填选中文字，抬头提示「替换选中的文字」。
 - [x] **Step 2: 跑测试确认失败**。
 - [x] **Step 3: 实现 Card write 模式与样式**。
 - [x] **Step 4: 跑测试确认通过**。
@@ -123,11 +123,11 @@
 
 **Interfaces:**
 - Consumes: Task 1–4 的接口。
-- Produces: 可编辑光标/选区 → 工具栏；「帮我写」→ 表单 → 生成 → 插入 → 撤回。
+- Produces: 可编辑光标/选区 → 工具栏；「帮我写」→ 表单（有选区预填）→ 生成 → 替换/插入 → 撤回。
 
 - [x] **Step 1: 接 `onWrite`、`onWriteSubmit`、`onInsertWrite`；`capsFor` 加 `hasSelection`。**
 - [x] **Step 2: 光标工具栏出现/收起：`input` 时隐藏并 700ms 后重开；`focusin` 与方向键触发刷新。**
-- [x] **Step 3: 插入：control 用 `replaceInControl` 在光标/选区末尾插；DOM 用折叠 Range；toast「已插入」。**
+- [x] **Step 3: 写回：control 有选区时 `replaceInControl` 替换选区、无选区时插入光标；DOM 有选区时替换、无选区用折叠 Range 插入；toast「已替换 / 已插入」。**
 - [x] **Step 4: 错误重试：`lastRequest.kind === "write"` 重新 `startWriteAnswer` 并重发。**
 - [x] **Step 5: 手动验证夹具页；Commit**（`feat: wire write assist into content script`）。
 
@@ -140,7 +140,7 @@
 - Create: `tools/e2e-write.mjs`（可选，若时间允许）
 
 - [x] **Step 1: 夹具页加一节「帮我写」：空 textarea、contenteditable、带选区的输入框。**
-- [x] **Step 2: 手动清单补：光标出现、只读不出现、生成、插入、撤回、截断、打字收起。**
+- [x] **Step 2: 手动清单补：光标出现、只读不出现、生成、替换/插入、撤回、截断、打字收起。**
 - [x] **Step 3: README / 设计文档补用法与隐私说明。**
 - [x] **Step 4: `npm run typecheck`、`npm test`、`npm run build` 全绿。**
 - [x] **Step 5: Commit**（`docs: write-assist usage and fixture`）。
