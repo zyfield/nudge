@@ -1,0 +1,363 @@
+import { TONES, TONE_LABEL } from "../../shared/prompts";
+import type { Tone } from "../../shared/protocol";
+import { cardPlacement } from "../position";
+import { SectionSplitter } from "../stream-parse";
+import { el, icon, PATHS } from "./host";
+
+export type CardMode = "translate" | "polish";
+
+export type CardHandlers = {
+  onClose(): void;
+  onSubmit(question: string): void;
+  onTone(tone: Tone): void;
+  onReplace(): void;
+  onRetry(): void;
+  onOpenOptions(): void;
+  onCopy(): void;
+};
+
+type Anchor = { x: number; y: number; w: number; h: number };
+
+export class Card {
+  readonly el: HTMLDivElement;
+  private readonly head: HTMLDivElement;
+  private readonly quoteEl: HTMLDivElement;
+  private body: HTMLDivElement;
+  private foot: HTMLDivElement;
+  private hint: HTMLDivElement;
+
+  private mode: CardMode = "translate";
+  private splitter = new SectionSplitter();
+  private polishText = "";
+  private newEl: HTMLDivElement | null = null;
+  private transEl: HTMLDivElement | null = null;
+  private explEl: HTMLDivElement | null = null;
+  private explBlock: HTMLDivElement | null = null;
+  private replaceBtn: HTMLButtonElement | null = null;
+  private toneButtons = new Map<Tone, HTMLButtonElement>();
+  private input: HTMLInputElement | null = null;
+  private sendBtn: HTMLButtonElement | null = null;
+  private rect: DOMRect | null = null;
+  private anchor: Anchor | null = null;
+  private streaming = false;
+  private chatting = false;
+  private finishReason: string | undefined;
+
+  constructor(private readonly handlers: CardHandlers) {
+    this.el = el("div", "card");
+    this.el.style.display = "none";
+    this.el.addEventListener("mousedown", (event) => event.stopPropagation());
+
+    const mark = icon(PATHS.brand, "0 0 32 32");
+    mark.classList.add("mark");
+    this.quoteEl = el("div", "quote");
+    this.head = el("div", "card-hd");
+    this.head.append(mark, this.quoteEl);
+
+    this.body = el("div", "card-bd");
+    this.hint = el("div", "hint");
+    this.foot = el("div", "card-ft");
+
+    this.el.append(this.head, this.body, this.hint, this.foot);
+  }
+
+  get isOpen(): boolean {
+    return this.el.style.display !== "none";
+  }
+
+  contains(node: Node | null): boolean {
+    return node !== null && this.el.contains(node);
+  }
+
+  open(mode: CardMode, quote: string, rect: DOMRect, toolbar: Anchor): void {
+    this.mode = mode;
+    this.rect = rect;
+    this.anchor = toolbar;
+    this.splitter = new SectionSplitter();
+    this.polishText = "";
+    this.streaming = false;
+    this.finishReason = undefined;
+
+    this.quoteEl.textContent = quote;
+    this.body.replaceChildren();
+    this.foot.replaceChildren();
+    this.toneButtons.clear();
+    this.replaceBtn = null;
+    this.transEl = null;
+    this.explEl = null;
+    this.explBlock = null;
+    this.newEl = null;
+    this.input = null;
+    this.sendBtn = null;
+
+    if (mode === "translate") this.buildTranslate();
+    else this.buildPolish();
+
+    this.setLoading();
+    this.el.style.display = "flex";
+    this.reposition(rect, toolbar);
+  }
+
+  private buildTranslate(): void {
+    this.hint.textContent = "结合本页上下文，不是逐字直译";
+
+    this.transEl = el("div", "trans");
+    this.explEl = el("div", "expl");
+    const transBlock = el("div", "block");
+    transBlock.append(el("div", "label", "译文"), this.transEl);
+    this.explBlock = el("div", "block");
+    this.explBlock.append(el("div", "label", "解释"), this.explEl);
+    this.explBlock.style.display = "none";
+    this.body.append(transBlock, this.explBlock);
+
+    this.input = el("input", "input");
+    this.input.type = "text";
+    this.input.placeholder = "继续追问，比如「举个例子」";
+    this.input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") this.submit();
+    });
+    this.sendBtn = el("button", "send");
+    this.sendBtn.type = "button";
+    this.sendBtn.setAttribute("aria-label", "发送");
+    this.sendBtn.append(icon(PATHS.arrowUp));
+    this.sendBtn.addEventListener("click", () => this.submit());
+    this.foot.append(this.input, this.sendBtn);
+  }
+
+  private buildPolish(): void {
+    this.hint.textContent = "只改措辞，不改意思；替换前先看对照";
+
+    const orig = el("div", "orig");
+    const origBlock = el("div", "block");
+    origBlock.append(el("div", "label", "原文"), orig);
+
+    this.newEl = el("div", "new");
+    const panel = el("div", "panel");
+    panel.append(this.newEl);
+    const newBlock = el("div", "block");
+    newBlock.append(el("div", "label", "改写"), panel);
+
+    this.body.append(origBlock, newBlock);
+    // The original text is the quote itself; keep only two lines of it here.
+    orig.textContent = this.quoteEl.textContent ?? "";
+
+    const chips = el("div", "chips");
+    chips.append(el("div", "label", "语气"));
+    for (const tone of TONES) {
+      const chip = el("button", "chip", TONE_LABEL[tone]);
+      chip.type = "button";
+      chip.setAttribute("aria-pressed", "false");
+      chip.addEventListener("click", () => this.handlers.onTone(tone));
+      this.toneButtons.set(tone, chip);
+      chips.append(chip);
+    }
+    this.body.append(chips);
+
+    this.replaceBtn = el("button", "btn primary", "替换");
+    this.replaceBtn.type = "button";
+    this.replaceBtn.addEventListener("click", () => this.handlers.onReplace());
+    const cancel = el("button", "btn text", "取消");
+    cancel.type = "button";
+    cancel.addEventListener("click", () => this.handlers.onClose());
+    this.foot.append(this.replaceBtn, cancel);
+  }
+
+  setLoading(): void {
+    this.streaming = true;
+    this.body.replaceChildren(el("div", "skeleton"));
+    const skeleton = this.body.firstElementChild as HTMLElement;
+    skeleton.append(el("i"), el("i"), el("i"));
+    this.setBusy(true);
+  }
+
+  private setBusy(busy: boolean): void {
+    if (this.sendBtn) this.sendBtn.disabled = busy;
+    if (this.input) this.input.disabled = busy;
+    if (busy && this.replaceBtn) this.replaceBtn.disabled = true;
+  }
+
+  feed(text: string): void {
+    if (this.chatting) {
+      this.appendToLastAnswer(text);
+      return;
+    }
+    if (this.mode === "translate") {
+      this.splitter.push(text);
+      if (this.transEl) this.transEl.textContent = this.splitter.translation;
+      if (this.explEl && this.explBlock) {
+        const explanation = this.splitter.explanation;
+        this.explBlock.style.display = explanation ? "" : "none";
+        this.explEl.textContent = explanation;
+      }
+      if (this.body.querySelector(".skeleton")) this.body.replaceChildren();
+      if (this.transEl && !this.transEl.isConnected) {
+        this.rebuildTranslateBody();
+      }
+    } else {
+      this.polishText += text;
+      if (this.newEl) this.newEl.textContent = this.polishText;
+    }
+  }
+
+  private rebuildTranslateBody(): void {
+    // after the skeleton is removed we re-attach the two blocks
+    const transBlock = el("div", "block");
+    transBlock.append(el("div", "label", "译文"), this.transEl!);
+    this.explBlock = el("div", "block");
+    this.explBlock.append(el("div", "label", "解释"), this.explEl!);
+    this.explBlock.style.display = this.splitter.explanation ? "" : "none";
+    this.body.append(transBlock, this.explBlock);
+  }
+
+  finish(finishReason: string | undefined): void {
+    this.streaming = false;
+    this.finishReason = finishReason;
+    if (this.chatting) {
+      this.chatting = false;
+      this.setBusy(false);
+      return;
+    }
+    this.setBusy(false);
+    if (this.mode === "translate") {
+      if (!this.splitter.explanation && this.explBlock) this.explBlock.style.display = "none";
+      if (!this.splitter.translation && !this.splitter.explanation) {
+        this.showError("empty");
+      }
+    } else if (this.replaceBtn) {
+      this.replaceBtn.disabled = finishReason !== "stop" || !this.polishText.trim();
+    }
+  }
+
+  setTone(tone: Tone | null): void {
+    for (const [key, button] of this.toneButtons) {
+      button.setAttribute("aria-pressed", String(key === tone));
+    }
+  }
+
+  setReplaceEnabled(enabled: boolean): void {
+    if (this.replaceBtn) this.replaceBtn.disabled = !enabled;
+  }
+
+  get currentTone(): Tone | null {
+    for (const [tone, button] of this.toneButtons) {
+      if (button.getAttribute("aria-pressed") === "true") return tone;
+    }
+    return null;
+  }
+
+  get lastFinishReason(): string | undefined {
+    return this.finishReason;
+  }
+
+  get isStreaming(): boolean {
+    return this.streaming;
+  }
+
+  addTurn(role: "user" | "assistant", text: string): void {
+    const block = el("div", "block");
+    block.append(el("div", "label", role === "user" ? "追问" : "回答"));
+    const body = el("div", role === "user" ? "expl" : "trans", text);
+    block.append(body);
+    this.body.append(block);
+    this.body.scrollTop = this.body.scrollHeight;
+  }
+
+  startChatAnswer(question: string): void {
+    this.chatting = true;
+    this.addTurn("user", question);
+    this.addTurn("assistant", "");
+    this.setBusy(true);
+  }
+
+  textContentForCopy(): string {
+    if (this.mode === "polish") return this.polishText;
+    const explanation = this.splitter.explanation;
+    return explanation
+      ? `${this.splitter.translation}\n\n${explanation}`
+      : this.splitter.translation;
+  }
+
+  appendToLastAnswer(text: string): void {
+    const blocks = this.body.querySelectorAll(".block");
+    const last = blocks[blocks.length - 1];
+    const textEl = last?.querySelector(".trans");
+    if (textEl) {
+      textEl.textContent = (textEl.textContent ?? "") + text;
+      this.body.scrollTop = this.body.scrollHeight;
+    }
+  }
+
+  showError(code: string): void {
+    this.streaming = false;
+    const copy = errorCopy(code);
+    const box = el("div", "err");
+    box.append(el("b", undefined, copy.title), el("div", undefined, copy.detail));
+    if (copy.action) {
+      const button = el("button", "btn", copy.action);
+      button.type = "button";
+      button.style.marginTop = "10px";
+      button.addEventListener("click", () => {
+        if (code === "no_key" || code === "unauthorized") this.handlers.onOpenOptions();
+        else this.handlers.onRetry();
+      });
+      box.append(button);
+    }
+    this.body.replaceChildren(box);
+    this.setBusy(true);
+  }
+
+  private submit(): void {
+    if (!this.input || this.streaming) return;
+    const question = this.input.value.trim();
+    if (!question) return;
+    this.input.value = "";
+    this.handlers.onSubmit(question);
+  }
+
+  close(): void {
+    this.el.style.display = "none";
+    this.body.replaceChildren();
+    this.foot.replaceChildren();
+    this.streaming = false;
+  }
+
+  reposition(rect: DOMRect, toolbar: Anchor): void {
+    this.rect = rect;
+    this.anchor = toolbar;
+    const height = this.el.offsetHeight || 320;
+    const placement = cardPlacement(
+      rect,
+      toolbar,
+      { w: 404, h: height },
+      window.innerWidth,
+      window.innerHeight,
+    );
+    this.el.style.left = `${placement.x}px`;
+    if (placement.side === "above") {
+      this.el.style.top = "";
+      this.el.style.bottom = `${window.innerHeight - placement.y}px`;
+    } else {
+      this.el.style.bottom = "";
+      this.el.style.top = `${placement.y}px`;
+    }
+  }
+}
+
+function errorCopy(code: string): { title: string; detail: string; action?: string } {
+  switch (code) {
+    case "no_key":
+      return { title: "还没填 API Key", detail: "去设置里填一个，再回来试。", action: "去设置" };
+    case "unauthorized":
+      return { title: "API Key 无效", detail: "去设置里检查一下 Key。", action: "去设置" };
+    case "rate_limit":
+      return { title: "请求太频繁", detail: "等几秒再试。", action: "重试" };
+    case "server":
+      return { title: "DeepSeek 出错了", detail: "稍后再试一次。", action: "重试" };
+    case "network":
+      return { title: "连不上 DeepSeek", detail: "检查网络后重试。", action: "重试" };
+    case "empty":
+      return { title: "这次没生成出来", detail: "再试一次。", action: "重试" };
+    default:
+      return { title: "出了点问题", detail: "再试一次。", action: "重试" };
+  }
+}

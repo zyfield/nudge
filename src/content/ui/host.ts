@@ -113,6 +113,17 @@ const CSS = `
   box-shadow: 0 6px 18px rgba(0,0,0,.25); pointer-events: auto;
 }
 .toast button { border: 0; background: transparent; color: #8ab4f8; font-size: 12px; font-weight: 600; cursor: pointer; padding: 0; }
+
+.menu {
+  position: fixed; min-width: 128px; padding: 4px; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 9px; box-shadow: var(--shadow-sm);
+  pointer-events: auto;
+}
+.menu button {
+  display: block; width: 100%; text-align: left; border: 0; background: transparent;
+  color: var(--ink); font-size: 12.5px; padding: 7px 12px; border-radius: 6px; cursor: pointer;
+}
+.menu button:hover { background: var(--hover); }
 `;
 
 export type Overlay = { host: HTMLElement; root: ShadowRoot };
