@@ -1,5 +1,6 @@
 import { TONES, TONE_LABEL } from "../../shared/prompts";
 import type { Tone } from "../../shared/protocol";
+import { errorCopy } from "../error-copy";
 import { cardPlacement } from "../position";
 import { SectionSplitter } from "../stream-parse";
 import { el, icon, PATHS } from "./host";
@@ -294,6 +295,10 @@ export class Card {
   showError(code: string): void {
     this.streaming = false;
     const copy = errorCopy(code);
+    if (!copy) {
+      this.setBusy(false);
+      return;
+    }
     const box = el("div", "err");
     box.append(el("b", undefined, copy.title), el("div", undefined, copy.detail));
     if (copy.action) {
@@ -301,7 +306,7 @@ export class Card {
       button.type = "button";
       button.style.marginTop = "10px";
       button.addEventListener("click", () => {
-        if (code === "no_key" || code === "unauthorized") this.handlers.onOpenOptions();
+        if (copy.action === "去设置") this.handlers.onOpenOptions();
         else this.handlers.onRetry();
       });
       box.append(button);
@@ -344,24 +349,5 @@ export class Card {
       this.el.style.bottom = "";
       this.el.style.top = `${placement.y}px`;
     }
-  }
-}
-
-function errorCopy(code: string): { title: string; detail: string; action?: string } {
-  switch (code) {
-    case "no_key":
-      return { title: "还没填 API Key", detail: "去设置里填一个，再回来试。", action: "去设置" };
-    case "unauthorized":
-      return { title: "API Key 无效", detail: "去设置里检查一下 Key。", action: "去设置" };
-    case "rate_limit":
-      return { title: "请求太频繁", detail: "等几秒再试。", action: "重试" };
-    case "server":
-      return { title: "DeepSeek 出错了", detail: "稍后再试一次。", action: "重试" };
-    case "network":
-      return { title: "连不上 DeepSeek", detail: "检查网络后重试。", action: "重试" };
-    case "empty":
-      return { title: "这次没生成出来", detail: "再试一次。", action: "重试" };
-    default:
-      return { title: "出了点问题", detail: "再试一次。", action: "重试" };
   }
 }
