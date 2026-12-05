@@ -1,9 +1,14 @@
 import { extractContext, isCrossBlock } from "./context";
 import { canReplace } from "./card-state";
 import { ChatSession } from "./chat-session";
-import { isReplaceableRange, replaceInControl, replaceSelection } from "./replace";
+import { insertAtRange, isReplaceableRange, replaceInControl, replaceSelection } from "./replace";
 import { Toast } from "./ui/toast";
-import { captureSelection, selectionRect, type SelectionInfo } from "./selection";
+import {
+  captureSelection,
+  closestEditable,
+  selectionRect,
+  type SelectionInfo,
+} from "./selection";
 import { Card } from "./ui/card";
 import { ensureHost, setTheme } from "./ui/host";
 import { themeFor } from "./ui/theme";
@@ -17,6 +22,8 @@ let port: chrome.runtime.Port | null = null;
 let activeId: string | null = null;
 let keepalive: number | undefined;
 let debounce: number | undefined;
+let typingIdle: number | undefined;
+let suppressRefreshUntil = 0;
 let lastRequest: Request | null = null;
 const session = new ChatSession();
 let answer = "";
@@ -24,6 +31,7 @@ let answer = "";
 const toolbar = new Toolbar({
   onTranslate: () => startTranslate(),
   onPolish: () => startPolish(null),
+  onWrite: () => openWriteDialog(),
 });
 
 const card = new Card({
@@ -33,6 +41,8 @@ const card = new Card({
   onReplace: () => replaceWithResult(),
   onRetry: () => retry(),
   onOpenOptions: () => void chrome.runtime.sendMessage({ kind: "open_options" }),
+  onWriteSubmit: (gist) => startWrite(gist),
+  onInsertWrite: () => insertWrite(),
 });
 
 overlay.root.append(toolbar.el, card.el);
@@ -49,11 +59,24 @@ function themeNow(): void {
   setTheme(themeFor(background === "rgba(0, 0, 0, 0)" ? "" : background));
 }
 
-function capsFor(selection: SelectionInfo): { editable: boolean; canPolish: boolean } {
-  return { editable: selection.editable, canPolish: selection.text.length <= 2000 };
+function capsFor(selection: SelectionInfo): {
+  editable: boolean;
+  hasSelection: boolean;
+  canPolish: boolean;
+} {
+  const hasSelection = selection.text.length > 0;
+  return {
+    editable: selection.editable,
+    hasSelection,
+    canPolish: hasSelection && selection.text.length <= 2000,
+  };
 }
 
 function refresh(): void {
+  if (Date.now() < suppressRefreshUntil) {
+    toolbar.hide();
+    return;
+  }
   const selection = captureSelection(overlay.root);
   if (!selection) {
     toolbar.hide();
@@ -175,6 +198,74 @@ function startPolish(tone: Tone | null): void {
   });
 }
 
+function openWriteDialog(): void {
+  if (!current || !current.editable) return;
+  const anchor = toolbar.anchor;
+  const rect = selectionRect(current);
+  if (!anchor || !rect) return;
+  // Opening the form replaces whatever card was open; stop its stream now,
+  // rather than waiting for the user to confirm a new request.
+  abortActive();
+  current.rect = rect;
+  session.reset();
+  answer = "";
+  card.open("write", current.text, rect, anchor);
+}
+
+function draftFor(selection: SelectionInfo | null): string | undefined {
+  if (!selection) return undefined;
+  if (selection.control) {
+    const value = selection.control.control.value.trim();
+    return value ? value.slice(0, 1500) : undefined;
+  }
+  const root = selection.range ? closestEditable(selection.range.startContainer) : null;
+  const text = (root?.innerText ?? root?.textContent ?? "").trim();
+  return text ? text.slice(0, 1500) : undefined;
+}
+
+function startWrite(gist: string): void {
+  const payload = selectionPayload();
+  if (!payload) return;
+  answer = "";
+  card.startWriteAnswer(gist);
+  send({
+    id: newId(),
+    kind: "write",
+    gist,
+    text: payload.text,
+    context: payload.context,
+    draft: draftFor(current),
+  });
+}
+
+function insertWrite(): void {
+  if (!current || !current.editable || lastRequest?.kind !== "write") return;
+  const text = card.resultText;
+  if (!text.trim()) return;
+  const rect = selectionRect(current);
+  if (!rect) return;
+
+  let handle: ReturnType<typeof replaceInControl> = null;
+  if (current.control) {
+    // Insert after the caret / selection, never over the user's existing text.
+    const { control, end } = current.control;
+    handle = replaceInControl(control, end, end, "", text, rect);
+  } else if (current.range) {
+    const range = current.range.cloneRange();
+    range.collapse(false);
+    handle = insertAtRange(range, text);
+  }
+  if (!handle) return;
+
+  // The insertion fires focus/input events of its own; keep the toolbar from
+  // popping back up over the text we just wrote.
+  suppressRefreshUntil = Date.now() + 500;
+  window.clearTimeout(typingIdle);
+  toast.show(overlay.root, handle.rect, () => handle.undo(), "已插入");
+  closeCard(true);
+  toolbar.hide();
+}
+
 function sendChat(question: string): void {
   const payload = selectionPayload();
   if (!payload) return;
@@ -202,7 +293,7 @@ function onMessage(response: Response): void {
   }
   switch (response.event) {
     case "delta":
-      if (lastRequest?.kind === "chat") answer += response.text;
+      if (lastRequest?.kind === "chat" || lastRequest?.kind === "write") answer += response.text;
       card.feed(response.text);
       break;
     case "done":
@@ -238,6 +329,9 @@ function retry(): void {
     startTranslate();
   } else if (request.kind === "polish") {
     startPolish(card.currentTone);
+  } else if (request.kind === "write") {
+    card.startWriteAnswer(request.gist);
+    send({ ...request, id: newId() });
   } else if (request.kind === "chat") {
     card.startChatAnswer(request.question);
     send({ ...request, id: newId() });
@@ -259,6 +353,10 @@ function replaceWithResult(): void {
       : null;
   if (!handle) return;
 
+  // The replacement fires an input event of its own; keep the caret toolbar
+  // from popping back up over the text we just wrote.
+  suppressRefreshUntil = Date.now() + 500;
+  window.clearTimeout(typingIdle);
   toast.show(overlay.root, handle.rect, () => handle.undo());
   closeCard(true);
   toolbar.hide();
@@ -306,20 +404,41 @@ function scheduleRefresh(): void {
   debounce = window.setTimeout(refresh, 30);
 }
 
+/** After typing, bring the caret toolbar back once the user pauses. */
+function scheduleTypingIdle(): void {
+  window.clearTimeout(typingIdle);
+  typingIdle = window.setTimeout(() => {
+    typingIdle = undefined;
+    if (Date.now() < suppressRefreshUntil || card.isOpen) return;
+    const selection = captureSelection(overlay.root);
+    if (!selection || !selection.collapsed) return;
+    current = selection;
+    themeNow();
+    toolbar.show(selection.rect, capsFor(selection));
+  }, 700);
+}
+
 document.addEventListener("mouseup", (event) => {
   if (insideOverlay(event)) return;
   scheduleRefresh();
+});
+document.addEventListener("focusin", (event) => {
+  if (insideOverlay(event)) return;
+  if (event.target instanceof Node && closestEditable(event.target)) scheduleRefresh();
 });
 document.addEventListener("keyup", (event) => {
   if (insideOverlay(event)) return;
   if (event.key.startsWith("Arrow") || event.key === "Shift") scheduleRefresh();
 });
 // Typing over a selection must take the toolbar (and a stale card) with it.
+// The caret toolbar comes back once the user pauses.
 document.addEventListener(
   "input",
   (event) => {
     if (insideOverlay(event)) return;
-    scheduleRefresh();
+    toolbar.hide();
+    closeCard(true);
+    scheduleTypingIdle();
   },
   true,
 );

@@ -16,20 +16,27 @@ export function toolbarPlacement(
   viewportWidth: number,
   viewportHeight: number,
   width: number = TOOLBAR_W,
+  preferAbove = false,
 ): Placement {
   const x = clamp(
     Math.floor(rect.left + rect.width / 2 - width / 2),
     EDGE,
     viewportWidth - width - EDGE,
   );
-  const below = rect.bottom + TOOLBAR_GAP;
-  if (below + TOOLBAR_H <= viewportHeight - EDGE) {
-    return { x, y: below, side: "below" };
+  if (!preferAbove) {
+    const below = rect.bottom + TOOLBAR_GAP;
+    if (below + TOOLBAR_H <= viewportHeight - EDGE) {
+      return { x, y: below, side: "below" };
+    }
+  }
+  const above = rect.top - TOOLBAR_GAP - TOOLBAR_H;
+  if (above >= EDGE) {
+    return { x, y: above, side: "above" };
   }
   return {
     x,
-    y: Math.max(EDGE, rect.top - TOOLBAR_GAP - TOOLBAR_H),
-    side: "above",
+    y: Math.max(EDGE, Math.min(rect.bottom + TOOLBAR_GAP, viewportHeight - TOOLBAR_H - EDGE)),
+    side: "below",
   };
 }
 

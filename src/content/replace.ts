@@ -115,6 +115,7 @@ export function insertAtRange(range: Range, text: string): UndoHandle | null {
   }
 
   const node = document.createTextNode(text);
+  editable.focus({ preventScroll: true });
   saved.insertNode(node);
   const after = document.createRange();
   after.setStartAfter(node);
@@ -124,7 +125,6 @@ export function insertAtRange(range: Range, text: string): UndoHandle | null {
     selection.removeAllRanges();
     selection.addRange(after);
   }
-  editable.focus({ preventScroll: true });
 
   const init = { bubbles: true, composed: true, inputType: "insertText", data: text };
   const event =

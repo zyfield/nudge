@@ -151,7 +151,10 @@ function caretRect(range: Range): DOMRect | null {
   if (first && (first.width > 0 || first.height > 0)) return first;
 
   const root = closestEditable(range.startContainer);
-  if (root) return root.getBoundingClientRect();
+  if (root) {
+    const box = root.getBoundingClientRect();
+    return box.width === 0 && box.height === 0 ? null : box;
+  }
   return null;
 }
 

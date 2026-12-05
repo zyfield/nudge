@@ -49,4 +49,12 @@ describe("Toast", () => {
     expect(undo).toHaveBeenCalledOnce();
     expect(root.querySelector(".toast")).toBeNull();
   });
+
+  it("dismisses when the user types, so undo cannot eat later edits", () => {
+    const root = makeRoot();
+    const toast = new Toast();
+    toast.show(root, rect, vi.fn());
+    document.body.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(root.querySelector(".toast")).toBeNull();
+  });
 });

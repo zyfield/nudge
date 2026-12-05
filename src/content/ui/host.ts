@@ -71,6 +71,14 @@ const CSS = `
 }
 .input::placeholder { color: var(--faint); }
 .input:focus { border-color: var(--line); background: var(--surface); }
+.write-input {
+  display: block; width: 100%; min-height: 88px; max-height: 220px; resize: vertical;
+  background: var(--hover); border: 1px solid transparent; border-radius: 8px;
+  padding: 9px 11px; font-size: 13px; line-height: 1.65; color: var(--ink); outline: none;
+  font-family: inherit;
+}
+.write-input::placeholder { color: var(--faint); }
+.write-input:focus { border-color: var(--line); background: var(--surface); }
 .send {
   width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--ink); color: var(--on-ink);
   display: grid; place-items: center; cursor: pointer; flex: 0 0 auto;

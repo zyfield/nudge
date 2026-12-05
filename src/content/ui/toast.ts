@@ -14,6 +14,11 @@ export class Toast {
     if (this.node && event.composedPath().includes(this.node)) return;
     this.dismiss();
   };
+  private onInput = (): void => {
+    // Editing after the change makes "undo" unsafe, especially for a rich
+    // editor whose undo stack may swallow later keystrokes too.
+    this.dismiss();
+  };
 
   show(root: ShadowRoot, rect: DOMRect, onUndo: () => void, label = "已替换"): void {
     this.dismiss();
@@ -35,12 +40,14 @@ export class Toast {
 
     this.timer = window.setTimeout(() => this.dismiss(), LIFETIME_MS);
     document.addEventListener("pointerdown", this.onOutsideClick, true);
+    document.addEventListener("input", this.onInput, true);
   }
 
   dismiss(): void {
     if (this.timer !== undefined) window.clearTimeout(this.timer);
     this.timer = undefined;
     document.removeEventListener("pointerdown", this.onOutsideClick, true);
+    document.removeEventListener("input", this.onInput, true);
     this.node?.remove();
     this.node = null;
   }

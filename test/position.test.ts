@@ -39,6 +39,16 @@ describe("toolbarPlacement", () => {
     const p = toolbarPlacement(rect(2, 100, 20, 20), 1200, 800);
     expect(p.x).toBeGreaterThanOrEqual(8);
   });
+
+  it("prefers above for a caret so it does not cover the next line", () => {
+    const p = toolbarPlacement(rect(100, 100, 0, 20), 1200, 800, 36, true);
+    expect(p).toEqual({ x: 82, y: 56, side: "above" });
+  });
+
+  it("falls back below for a caret at the top edge", () => {
+    const p = toolbarPlacement(rect(100, 10, 0, 20), 1200, 800, 36, true);
+    expect(p.side).toBe("below");
+  });
 });
 
 describe("cardPlacement", () => {

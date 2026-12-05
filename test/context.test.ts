@@ -19,6 +19,13 @@ describe("context", () => {
     expect(ctx.lang).toBe("en");
   });
 
+  it("omits lang when the page does not declare one", () => {
+    document.documentElement.lang = "";
+    document.body.innerHTML = "<p>hello</p>";
+    const ctx = extractContext(rangeIn(document.querySelector("p")!));
+    expect(ctx.lang).toBeUndefined();
+  });
+
   it("falls back to the first heading inside main", () => {
     document.body.innerHTML = "<main><p>body text</p><h1>Issue title</h1></main>";
     const ctx = extractContext(rangeIn(document.querySelector("main p")!));

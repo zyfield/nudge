@@ -173,6 +173,17 @@ describe("captureSelection", () => {
     expect(info?.control).toBeNull();
   });
 
+  it("does not capture a zero-size contenteditable caret", () => {
+    document.body.innerHTML = '<div contenteditable="true"></div>';
+    const div = document.querySelector("div")!;
+    const range = document.createRange();
+    range.selectNodeContents(div);
+    range.collapse(true);
+    window.getSelection()!.removeAllRanges();
+    window.getSelection()!.addRange(range);
+    expect(captureSelection(shadow())).toBeNull();
+  });
+
   it("does not capture a collapsed caret on a read-only page", () => {
     document.body.innerHTML = "<p>Hello world</p>";
     const range = document.createRange();

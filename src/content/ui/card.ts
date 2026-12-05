@@ -5,7 +5,7 @@ import { cardPlacement } from "../position";
 import { SectionSplitter } from "../stream-parse";
 import { el, icon, PATHS } from "./host";
 
-export type CardMode = "translate" | "polish";
+export type CardMode = "translate" | "polish" | "write";
 
 export type CardHandlers = {
   onClose(): void;
@@ -14,6 +14,8 @@ export type CardHandlers = {
   onReplace(): void;
   onRetry(): void;
   onOpenOptions(): void;
+  onWriteSubmit(gist: string): void;
+  onInsertWrite(): void;
 };
 
 type Anchor = { x: number; y: number; w: number; h: number };
@@ -44,6 +46,12 @@ export class Card {
   private finishReason: string | undefined;
   private polishSkeleton: HTMLElement | null = null;
   private positionTimer: number | undefined;
+  private writeText = "";
+  private writeInput: HTMLTextAreaElement | null = null;
+  private writeOut: HTMLDivElement | null = null;
+  private writeSkeleton: HTMLElement | null = null;
+  private insertBtn: HTMLButtonElement | null = null;
+  private writeHasSelection = false;
 
   constructor(private readonly handlers: CardHandlers) {
     this.el = el("div", "card");
@@ -81,6 +89,12 @@ export class Card {
     this.chatting = false;
     this.polishSkeleton = null;
     this.finishReason = undefined;
+    this.writeText = "";
+    this.writeInput = null;
+    this.writeOut = null;
+    this.writeSkeleton = null;
+    this.insertBtn = null;
+    this.writeHasSelection = false;
 
     this.quoteEl.textContent = quote;
     this.body.replaceChildren();
@@ -93,6 +107,15 @@ export class Card {
     this.newEl = null;
     this.input = null;
     this.sendBtn = null;
+
+    if (mode === "write") {
+      this.writeHasSelection = quote.length > 0;
+      this.buildWrite(quote);
+      this.el.style.display = "flex";
+      this.reposition(rect, toolbar);
+      window.setTimeout(() => this.writeInput?.focus(), 0);
+      return;
+    }
 
     if (mode === "translate") this.buildTranslate();
     else this.buildPolish();
@@ -169,6 +192,77 @@ export class Card {
     this.foot.append(this.replaceBtn, cancel);
   }
 
+  private buildWrite(quote: string): void {
+    this.quoteEl.textContent = quote ? "帮我写 · 接在选中文字后面" : "帮我写";
+    this.hint.textContent = "结合本页上下文；生成后先检查，再插入";
+
+    const label = el("div", "label", "想写什么");
+    const area = el("textarea", "write-input");
+    area.rows = 4;
+    area.setAttribute("aria-label", "想写什么");
+    area.placeholder = "写下想说的内容或大意，比如：谢谢对方的解释，说明我们下周三才能上线。";
+    this.writeInput = area;
+
+    const generate = el("button", "btn primary", "生成");
+    generate.type = "button";
+    generate.disabled = true;
+    area.addEventListener("input", () => {
+      generate.disabled = !area.value.trim();
+    });
+    area.addEventListener("keydown", (event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+        event.preventDefault();
+        this.submitWrite();
+      }
+    });
+    generate.addEventListener("click", () => this.submitWrite());
+
+    const cancel = el("button", "btn text", "取消");
+    cancel.type = "button";
+    cancel.addEventListener("click", () => this.handlers.onClose());
+
+    this.body.append(label, area);
+    this.foot.append(generate, cancel);
+  }
+
+  private submitWrite(): void {
+    const gist = this.writeInput?.value.trim() ?? "";
+    if (!gist || this.streaming) return;
+    this.handlers.onWriteSubmit(gist);
+  }
+
+  /** Replace the gist form with the streaming draft. */
+  startWriteAnswer(_gist: string): void {
+    this.writeText = "";
+    this.writeSkeleton = null;
+    this.body.replaceChildren();
+
+    this.writeOut = el("div", "trans");
+    const block = el("div", "block");
+    block.append(el("div", "label", "草稿"), this.writeOut);
+    this.body.append(block);
+
+    const skeleton = el("div", "skeleton");
+    skeleton.append(el("i"), el("i"), el("i"));
+    this.writeOut.append(skeleton);
+    this.writeSkeleton = skeleton;
+
+    this.hint.textContent = "正在结合页面上下文生成…";
+    this.foot.replaceChildren();
+    this.insertBtn = el("button", "btn primary", "插入");
+    this.insertBtn.type = "button";
+    this.insertBtn.disabled = true;
+    this.insertBtn.addEventListener("click", () => this.handlers.onInsertWrite());
+    const cancel = el("button", "btn text", "取消");
+    cancel.type = "button";
+    cancel.addEventListener("click", () => this.handlers.onClose());
+    this.foot.append(this.insertBtn, cancel);
+
+    this.streaming = true;
+    this.setBusy(true);
+    this.scheduleReposition();
+  }
+
   setLoading(): void {
     this.streaming = true;
     this.setBusy(true);
@@ -190,11 +284,22 @@ export class Card {
     if (this.sendBtn) this.sendBtn.disabled = busy;
     if (this.input) this.input.disabled = busy;
     if (busy && this.replaceBtn) this.replaceBtn.disabled = true;
+    if (busy && this.insertBtn) this.insertBtn.disabled = true;
   }
 
   feed(text: string): void {
     if (this.chatting) {
       this.appendToLastAnswer(text);
+      return;
+    }
+    if (this.mode === "write") {
+      this.writeText += text;
+      if (this.writeSkeleton) {
+        this.writeSkeleton.remove();
+        this.writeSkeleton = null;
+      }
+      if (this.writeOut) this.writeOut.textContent = this.writeText;
+      this.scheduleReposition();
       return;
     }
     if (this.mode === "translate") {
@@ -249,6 +354,17 @@ export class Card {
       return;
     }
     this.setBusy(false);
+    if (this.mode === "write") {
+      if (!this.writeText.trim()) {
+        this.showError("empty");
+        return;
+      }
+      if (this.insertBtn) this.insertBtn.disabled = finishReason !== "stop";
+      this.hint.textContent =
+        finishReason === "stop" ? "检查一下，再插入" : "输出被截断，不能插入";
+      this.scheduleReposition();
+      return;
+    }
     if (this.mode === "translate") {
       if (!this.splitter.explanation && this.explBlock) this.explBlock.style.display = "none";
       if (!this.splitter.translation && !this.splitter.explanation) {
@@ -282,7 +398,7 @@ export class Card {
   }
 
   get resultText(): string {
-    return this.polishText;
+    return this.mode === "write" ? this.writeText : this.polishText;
   }
 
   get isStreaming(): boolean {
@@ -353,6 +469,12 @@ export class Card {
     this.streaming = false;
     this.chatting = false;
     this.polishSkeleton = null;
+    this.writeText = "";
+    this.writeInput = null;
+    this.writeOut = null;
+    this.writeSkeleton = null;
+    this.insertBtn = null;
+    this.writeHasSelection = false;
   }
 
   reposition(rect: DOMRect, toolbar: Anchor): void {
