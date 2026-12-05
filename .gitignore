@@ -1,0 +1,12 @@
+# secrets
+key.txt
+.spike/
+
+# deps / build
+node_modules/
+dist/
+
+# os / editor
+.DS_Store
+Thumbs.db
+*.log
