@@ -1,6 +1,8 @@
 import { extractContext, isCrossBlock } from "./context";
 import { canReplace } from "./card-state";
 import { ChatSession } from "./chat-session";
+import { isReplaceableRange, replaceSelection } from "./replace";
+import { Toast } from "./ui/toast";
 import { captureSelection, type SelectionInfo } from "./selection";
 import { Card } from "./ui/card";
 import { ensureHost, el, setTheme } from "./ui/host";
@@ -37,6 +39,7 @@ const card = new Card({
 });
 
 overlay.root.append(toolbar.el, card.el);
+const toast = new Toast();
 
 function insideOverlay(event: Event): boolean {
   return event.composedPath().some((node) => node === overlay.host);
@@ -202,7 +205,15 @@ function retry(): void {
 }
 
 function replaceWithResult(): void {
-  // wired in the replace task
+  if (!current || lastRequest?.kind !== "polish") return;
+  if (!isReplaceableRange(current.range)) return;
+  const text = card.resultText;
+  if (!text.trim()) return;
+
+  const handle = replaceSelection(current.range, text);
+  toast.show(overlay.root, handle.rect, () => handle.undo());
+  closeCard(true);
+  toolbar.hide();
 }
 
 async function copyResult(): Promise<void> {

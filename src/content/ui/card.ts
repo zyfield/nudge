@@ -249,6 +249,10 @@ export class Card {
     return this.finishReason;
   }
 
+  get resultText(): string {
+    return this.polishText;
+  }
+
   get isStreaming(): boolean {
     return this.streaming;
   }
