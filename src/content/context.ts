@@ -53,7 +53,7 @@ function findHeading(block: Element | null): string | undefined {
   // sibling of the comment box. The first heading in the main region is a
   // better fallback than none at all.
   const main = document.querySelector("main, article, [role='main']");
-  const fallback = main?.querySelector(HEADINGS);
+  const fallback = main?.querySelector(HEADINGS) ?? null;
   return textOf(fallback) || undefined;
 }
 
@@ -98,7 +98,7 @@ export function extractContext(range: Range, maxChars = 1500): PageContext {
     heading,
     before,
     after,
-    lang: document.documentElement.lang || navigator.language || undefined,
+    lang: document.documentElement.lang || undefined,
     truncated,
   };
 }
