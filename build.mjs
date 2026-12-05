@@ -23,6 +23,7 @@ function copyStatic() {
   fs.mkdirSync(dist, { recursive: true });
   fs.copyFileSync("manifest.json", path.join(dist, "manifest.json"));
   fs.copyFileSync("src/options/options.html", path.join(dist, "options.html"));
+  fs.copyFileSync("src/options/options.css", path.join(dist, "options.css"));
   const iconsOut = path.join(dist, "icons");
   fs.rmSync(iconsOut, { recursive: true, force: true });
   fs.mkdirSync(iconsOut, { recursive: true });

@@ -3,12 +3,47 @@
 <head>
   <meta charset="utf-8">
   <title>Nudge 设置</title>
-  <style>
-    body { font: 14px/1.6 "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif; margin: 32px; color: #1f1f1f; }
-  </style>
+  <link rel="stylesheet" href="options.css">
 </head>
 <body>
-  <main id="app">设置页（下一阶段实现）</main>
+  <main class="card">
+    <header class="head">
+      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x="2" y="14" width="20" height="6" rx="3" fill="currentColor"></rect>
+        <rect x="8" y="24" width="20" height="6" rx="3" fill="currentColor" fill-opacity="0.18"></rect>
+        <circle cx="26" cy="8" r="4" fill="currentColor"></circle>
+      </svg>
+      <div>
+        <h1>Nudge</h1>
+        <p class="sub">划词翻译解释，润色后替换回原文。</p>
+      </div>
+    </header>
+
+    <label class="field">
+      <span class="label">DeepSeek API Key</span>
+      <span class="row">
+        <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-...">
+        <button id="toggle" class="ghost" type="button">显示</button>
+      </span>
+      <span class="hint">只存在本机 <code>chrome.storage.local</code>，不会上传到任何地方。</span>
+    </label>
+
+    <label class="field">
+      <span class="label">模型</span>
+      <select id="model">
+        <option value="deepseek-flash">deepseek-flash（默认，快）</option>
+        <option value="deepseek-v4-pro">deepseek-v4-pro（更强，更贵）</option>
+      </select>
+    </label>
+
+    <div class="actions">
+      <button id="save" class="primary" type="button">保存</button>
+      <button id="test" class="ghost" type="button">测试连接</button>
+      <span id="status" class="status" role="status"></span>
+    </div>
+
+    <p class="foot">请求只发往 <code>api.deepseek.com</code>；每次只发送选中的文字与相邻一两段上下文（≤1500 字符）。</p>
+  </main>
   <script src="options.js"></script>
 </body>
 </html>
