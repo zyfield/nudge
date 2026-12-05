@@ -84,8 +84,8 @@ describe("relay", () => {
     const req: Request = { id: "a", kind: "translate", text: "x", context: ctx };
     const running = relay.handle(req, send);
     relay.abort("a");
-    expect(seen?.aborted).toBe(true);
     await running;
+    expect(seen?.aborted).toBe(true);
   });
 
   it("reacts to an aborted stream quietly", async () => {
