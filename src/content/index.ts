@@ -340,3 +340,6 @@ window.addEventListener("resize", () => {
   const anchor = toolbar.anchor;
   if (card.isOpen && anchor) card.reposition(rect, anchor);
 });
+
+// Test hook: lets the CDP harness tell "content script booted" from "never injected".
+overlay.host.dataset.nudgeReady = "1";

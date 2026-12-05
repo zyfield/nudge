@@ -21,6 +21,9 @@ export class Toolbar {
   constructor(handlers: ToolbarHandlers) {
     this.el = el("div", "toolbar");
     this.el.setAttribute("role", "toolbar");
+    // The host element is alive from page load; keep the toolbar invisible
+    // until a selection actually asks for it.
+    this.el.style.display = "none";
 
     this.translateBtn = this.button("翻译并解释", icon(PATHS.languages), handlers.onTranslate);
     this.polishBtn = this.button("润色并替换", icon(PATHS.wand), handlers.onPolish);

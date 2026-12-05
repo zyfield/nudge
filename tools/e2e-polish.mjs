@@ -117,6 +117,7 @@ async function main() {
   tab.close();
   browser.close();
   server.close();
+  process.exit(0);
 }
 
 main().catch((err) => {

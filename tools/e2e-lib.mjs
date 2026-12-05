@@ -74,12 +74,16 @@ export async function findNudgeWorker() {
 /** Write the API key through the options page (extension context, no SW needed). */
 export async function seedKey(browser, key) {
   const tab = await openPage(browser, `chrome-extension://${EXTENSION_ID}/options.html`);
-  await evaluate(
+  const stored = await evaluate(
     tab,
-    `chrome.storage.local.set({ apiKey: ${JSON.stringify(key)}, model: "deepseek-flash" }).then(() => true)`,
+    `chrome.storage.local
+      .set({ apiKey: ${JSON.stringify(key)}, model: "deepseek-flash" })
+      .then(() => chrome.storage.local.get("apiKey"))
+      .then((v) => (v.apiKey || "").length)`,
   );
   await tab.send("Page.close").catch(() => {});
   tab.close();
+  if (!stored) throw new Error("api key was not stored");
 }
 
 export function serve() {
@@ -96,15 +100,24 @@ export function serve() {
       res.end(data);
     });
   });
-  return new Promise((resolve) => server.listen(PORT, "127.0.0.1", () => resolve(server)));
+  return new Promise((resolve) =>
+    server.listen(PORT, "127.0.0.1", () => {
+      resolve({
+        close() {
+          server.closeAllConnections?.();
+          server.close();
+        },
+      });
+    }),
+  );
 }
 
-export async function waitFor(fn, { timeout = 20000, every = 200 } = {}) {
+export async function waitFor(fn, { timeout = 20000, every = 200, label = "condition" } = {}) {
   const started = Date.now();
   for (;;) {
     const value = await fn();
     if (value) return value;
-    if (Date.now() - started > timeout) throw new Error("timeout");
+    if (Date.now() - started > timeout) throw new Error(`timeout: ${label}`);
     await sleep(every);
   }
 }
@@ -121,21 +134,30 @@ export async function evaluate(cdp, expression) {
 
 export async function openPage(browser, url) {
   const created = await browser.send("Target.createTarget", { url });
-  const target = await waitFor(async () => {
-    const list = await json("/json/list");
-    return list.find((t) => t.id === created.targetId && t.webSocketDebuggerUrl);
-  });
+  const target = await waitFor(
+    async () => {
+      const list = await json("/json/list");
+      return list.find((t) => t.id === created.targetId && t.webSocketDebuggerUrl);
+    },
+    { label: "page target" },
+  );
   const tab = new Cdp(target.webSocketDebuggerUrl);
   await tab.connect();
   await tab.send("Page.enable");
   await tab.send("Runtime.enable");
+  // Headless tabs are not focused, and an unfocused document ignores
+  // programmatic selections — force focus so selection behaves like a user's.
+  await tab.send("Emulation.setFocusEmulationEnabled", { enabled: true }).catch(() => {});
+  await tab.send("Page.bringToFront").catch(() => {});
   await tab.send("Emulation.setDeviceMetricsOverride", {
     width: 1280,
     height: 900,
     deviceScaleFactor: 2,
     mobile: false,
   });
-  await waitFor(() => evaluate(tab, "document.readyState === 'complete'"));
+  await waitFor(() => evaluate(tab, "document.readyState === 'complete'"), {
+    label: "page load",
+  });
   return tab;
 }
 

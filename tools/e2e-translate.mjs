@@ -17,8 +17,34 @@ async function main() {
   await seedKey(browser, key);
 
   const tab = await openPage(browser, `http://127.0.0.1:8765/manual.html`);
+
+  // A freshly loaded page must not show the toolbar before any selection.
+  const initialToolbar = () =>
+    evaluate(tab, `
+      (() => {
+        const host = document.getElementById("nudge-host");
+        const bar = host?.shadowRoot?.querySelector(".toolbar");
+        return bar ? getComputedStyle(bar).display : "missing";
+      })()
+    `);
+  if ((await initialToolbar()) !== "none") throw new Error("toolbar visible before selection");
+
+  // Refresh is the exact case users hit: the overlay is recreated and must stay hidden.
+  await tab.send("Page.reload");
+  await waitFor(() => evaluate(tab, "document.readyState === 'complete'"), { label: "reload" });
+  await sleep(500);
+  if ((await initialToolbar()) !== "none") throw new Error("toolbar visible after reload");
+
   const selected = await evaluate(tab, selectParagraph(1));
   await sleep(400);
+
+  const cardText = () => evaluate(tab, `
+    (() => {
+      const host = document.getElementById("nudge-host");
+      const card = host?.shadowRoot?.querySelector(".card");
+      return card ? card.textContent || "" : "";
+    })()
+  `);
 
   const clicked = await evaluate(tab, `
     (() => {
@@ -31,15 +57,10 @@ async function main() {
   `);
   if (!clicked) throw new Error("toolbar button not found");
 
-  const cardText = () => evaluate(tab, `
-    (() => {
-      const host = document.getElementById("nudge-host");
-      const card = host?.shadowRoot?.querySelector(".card");
-      return card ? card.textContent || "" : "";
-    })()
-  `);
-
-  await waitFor(async () => ((await cardText()).length > 30 ? true : false), { timeout: 30000 });
+  await waitFor(async () => ((await cardText()).length > 30 ? true : false), {
+    timeout: 30000,
+    label: "card text",
+  });
   const text = await waitForStableText(cardText);
 
   await screenshot(tab, "translate.png");
@@ -52,6 +73,7 @@ async function main() {
   tab.close();
   browser.close();
   server.close();
+  process.exit(0);
 }
 
 main().catch((err) => {
