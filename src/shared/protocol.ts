@@ -5,6 +5,8 @@ export type PageContext = {
   heading?: string;
   before?: string;
   after?: string;
+  /** The page's declared language, e.g. "en" or "zh-CN". */
+  lang?: string;
   truncated: boolean;
 };
 
@@ -21,6 +23,14 @@ export type ErrorCode =
 export type Request =
   | { id: string; kind: "translate"; text: string; context: PageContext }
   | { id: string; kind: "polish"; text: string; context: PageContext; tone: Tone }
+  | {
+      id: string;
+      kind: "write";
+      gist: string;
+      text: string;
+      context: PageContext;
+      draft?: string;
+    }
   | {
       id: string;
       kind: "chat";

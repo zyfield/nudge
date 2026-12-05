@@ -32,9 +32,25 @@ export function polishSystemPrompt(): string {
   ].join("\n");
 }
 
+/**
+ * Writing produces new text in the page's own language. A Chinese gist on an
+ * English page must come back as English, not as a word-for-word translation.
+ */
+export function writeSystemPrompt(): string {
+  return [
+    "你是 Nudge，一个写作助手，帮用户在网页的输入框里写出可以直接发送的正文。",
+    GUARD,
+    "输出语言必须与页面/输入框一致：页面是英文就写英文，页面是中文就写中文。",
+    "用户用中文写大意、而页面是英文时，写成自然地道的英文，不要逐字直译。",
+    "只输出正文，不要主题行、不要标题、不要引号、不要解释、不要 Markdown。",
+    "不要编造用户没有提供的事实、日期、数字、姓名或承诺；不确定的信息用中性说法。",
+  ].join("\n");
+}
+
 function contextBlock(ctx: PageContext): string {
   const lines = [`页面标题：${ctx.title}`];
   if (ctx.heading) lines.push(`所在小节：${ctx.heading}`);
+  if (ctx.lang) lines.push(`页面语言：${ctx.lang}`);
   if (ctx.before) lines.push(`上一段：\n${ctx.before}`);
   if (ctx.after) lines.push(`下一段：\n${ctx.after}`);
   if (ctx.truncated) lines.push("（上下文过长，已截断）");
@@ -100,6 +116,29 @@ export function buildChatMessages(
   }
   messages.push({ role: "user", content: question });
   return messages;
+}
+
+export function buildWriteMessages(
+  gist: string,
+  selection: string,
+  ctx: PageContext,
+  draft = "",
+): ChatMessage[] {
+  const parts = [contextBlock(ctx), ""];
+  if (draft.trim()) parts.push("输入框里已有的内容：", quoted(draft.trim()), "");
+  if (selection.trim()) parts.push("用户选中的文字：", quoted(selection.trim()), "");
+  parts.push(
+    "用户想写的内容或大意：",
+    quoted(gist.trim()),
+    "",
+    "请写出一段可以直接放进输入框的正文。",
+    "要求：使用页面/输入框的语言；结合页面上下文；语气适合邮件或评论；简洁、可直接发送。",
+    "只输出正文，不要主题行、不要标题、不要引号、不要解释、不要 Markdown。",
+  );
+  return [
+    { role: "system", content: writeSystemPrompt() },
+    { role: "user", content: parts.join("\n") },
+  ];
 }
 
 export function maxTokensFor(chars: number): number {

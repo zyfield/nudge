@@ -1,4 +1,4 @@
-import { maxTokensFor, buildChatMessages, buildPolishMessages, buildTranslateMessages } from "../shared/prompts";
+import { maxTokensFor, buildChatMessages, buildPolishMessages, buildTranslateMessages, buildWriteMessages } from "../shared/prompts";
 import type { ErrorCode, Request, Response } from "../shared/protocol";
 import type { Settings } from "../shared/settings";
 import { ApiError, type StreamOptions } from "./api";
@@ -55,10 +55,16 @@ export function createRelay(deps: RelayDeps, options: RelayOptions = {}): Relay 
         ? buildTranslateMessages(request.text, request.context)
         : request.kind === "polish"
           ? buildPolishMessages(request.text, request.context, request.tone)
-          : buildChatMessages(request.text, request.context, request.history, request.question);
+          : request.kind === "write"
+            ? buildWriteMessages(request.gist, request.text, request.context, request.draft)
+            : buildChatMessages(request.text, request.context, request.history, request.question);
 
     const chars =
-      request.kind === "chat" ? request.text.length + request.question.length : request.text.length;
+      request.kind === "chat"
+        ? request.text.length + request.question.length
+        : request.kind === "write"
+          ? request.gist.length + request.text.length + (request.draft?.length ?? 0)
+          : request.text.length;
     const temperature = request.kind === "translate" ? 0.3 : 0.7;
 
     let timedOut = false;

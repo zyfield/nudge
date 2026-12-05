@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { extractContext, isCrossBlock, nearestBlock } from "../src/content/context";
 
 function rangeIn(node: Node): Range {
@@ -8,6 +8,23 @@ function rangeIn(node: Node): Range {
 }
 
 describe("context", () => {
+  afterEach(() => {
+    document.documentElement.lang = "";
+  });
+
+  it("includes the document language", () => {
+    document.documentElement.lang = "en";
+    document.body.innerHTML = "<p>hello</p>";
+    const ctx = extractContext(rangeIn(document.querySelector("p")!));
+    expect(ctx.lang).toBe("en");
+  });
+
+  it("falls back to the first heading inside main", () => {
+    document.body.innerHTML = "<main><p>body text</p><h1>Issue title</h1></main>";
+    const ctx = extractContext(rangeIn(document.querySelector("main p")!));
+    expect(ctx.heading).toBe("Issue title");
+  });
+
   it("collects title, heading and neighbouring paragraphs", () => {
     document.title = "Doc";
     document.body.innerHTML = "<h2>Title</h2><p>one</p><p>two</p><p>three</p>";

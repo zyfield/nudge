@@ -3,6 +3,7 @@ import {
   buildChatMessages,
   buildPolishMessages,
   buildTranslateMessages,
+  buildWriteMessages,
   isMostlyChinese,
   maxTokensFor,
   systemPrompt,
@@ -14,6 +15,7 @@ const ctx: PageContext = {
   heading: "The Quiet Hour",
   before: "prev",
   after: "next",
+  lang: "en",
   truncated: false,
 };
 
@@ -54,6 +56,24 @@ describe("prompts", () => {
     const msgs = buildChatMessages("orig", ctx, history, "why?");
     expect(msgs.length).toBeLessThanOrEqual(2 + 8 + 1);
     expect(msgs.at(-1)!.content).toBe("why?");
+  });
+
+  it("write prompt keeps the gist, page language, draft and selection", () => {
+    const msgs = buildWriteMessages(
+      "谢谢对方的解释，说明我们下周三才能上线。",
+      "the selected sentence",
+      ctx,
+      "Hi team, here is the current plan.",
+    );
+    expect(msgs[0]!.content).toContain("只输出正文");
+    expect(msgs[0]!.content).toContain("页面/输入框");
+    const last = msgs.at(-1)!.content;
+    expect(last).toContain("谢谢对方的解释");
+    expect(last).toContain("The Quiet Hour");
+    expect(last).toContain("en");
+    expect(last).toContain("Hi team, here is the current plan.");
+    expect(last).toContain("the selected sentence");
+    expect(last).toContain("只输出正文");
   });
 
   it("maxTokensFor scales then clamps", () => {

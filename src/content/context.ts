@@ -49,7 +49,12 @@ function findHeading(block: Element | null): string | undefined {
     }
     node = node.parentElement;
   }
-  return undefined;
+  // Jira-style pages often keep the issue summary in a heading that is not a
+  // sibling of the comment box. The first heading in the main region is a
+  // better fallback than none at all.
+  const main = document.querySelector("main, article, [role='main']");
+  const fallback = main?.querySelector(HEADINGS);
+  return textOf(fallback) || undefined;
 }
 
 export function isCrossBlock(range: Range): boolean {
@@ -88,5 +93,12 @@ export function extractContext(range: Range, maxChars = 1500): PageContext {
     after = tail > 0 ? combined.slice(combined.length - tail) : "";
   }
 
-  return { title, heading, before, after, truncated };
+  return {
+    title,
+    heading,
+    before,
+    after,
+    lang: document.documentElement.lang || navigator.language || undefined,
+    truncated,
+  };
 }

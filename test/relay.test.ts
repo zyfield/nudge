@@ -69,6 +69,33 @@ describe("relay", () => {
     expect(opts.temperature).toBe(0.7);
   });
 
+  it("routes write requests through the writing prompt", async () => {
+    const stream = vi.fn(async (_opts: StreamOptions) => ({ finish: "stop" }));
+    const relay = createRelay({
+      getSettings: async () => ({ apiKey: "k", model: "deepseek-flash" }),
+      stream,
+    });
+    const { send } = collect();
+    await relay.handle(
+      {
+        id: "w",
+        kind: "write",
+        gist: "谢谢对方的解释，说明我们下周三才能上线。",
+        text: "",
+        context: { ...ctx, lang: "en" },
+        draft: "Hi team, here is the current plan.",
+      },
+      send,
+    );
+    const opts = stream.mock.calls[0]![0];
+    const last = opts.messages.at(-1)!.content;
+    expect(last).toContain("谢谢对方的解释");
+    expect(last).toContain("Hi team, here is the current plan.");
+    expect(last).toContain("只输出正文");
+    expect(opts.temperature).toBe(0.7);
+    expect(opts.maxTokens).toBeGreaterThanOrEqual(800);
+  });
+
   it("aborts the matching controller only", async () => {
     let seen: AbortSignal | undefined;
     const stream = vi.fn(async (opts: { signal: AbortSignal }) => {
