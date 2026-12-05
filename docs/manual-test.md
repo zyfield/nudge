@@ -15,6 +15,7 @@ msedge --headless=new --remote-debugging-port=9223 \
 node tools/e2e-translate.mjs   # 只读工具栏 → 翻译卡片 → 流式
 node tools/e2e-polish.mjs      # 可编辑工具栏 → 润色 → 换语气 → 替换 → 撤回
 node tools/e2e-write.mjs       # 光标工具栏 → 帮我写 → 生成 → 替换/插入 → 撤回（textarea + contenteditable）
+node tools/screenshot.mjs      # 重新生成 docs/screenshots/ 的 README 截图（同样连 9223）
 ```
 
 `tools/e2e-*.mjs` 会从 `key.txt` 读 Key 写进扩展存储，截图在 `.tmp/e2e/`。

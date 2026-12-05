@@ -9,7 +9,7 @@
 （输入框、textarea、contenteditable）还能**润色并替换**。光标落在可编辑区域时，还能用**帮我写**
 把一句中文大意写成可直接发送的正文。用 DeepSeek API，个人自用。
 
-![划词菜单](design/menu-mockup.png)
+![选中一段文字后浮出工具栏，卡片给出译文并解释它在文章里起什么作用](docs/screenshots/translate.png)
 
 ## 安装
 
@@ -61,7 +61,10 @@ npm run check    # typecheck + 测试 + 构建，与 CI 一致
 npm run build    # 产出 dist/
 npm run watch    # 监听构建（本地开发）
 npm run serve    # 本地夹具页 http://127.0.0.1:8765/manual.html
+npm run screenshots  # 用真实扩展重新生成 docs/screenshots/ 里的截图
 ```
+
+截图脚本驱动的是 [docs/manual-test.md](docs/manual-test.md) 里起的那个浏览器，先起浏览器再跑。
 
 > 夹具页必须经 http 打开：内容脚本只注入 `http/https`，`file://` 下不会出现工具栏。
 

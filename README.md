@@ -11,7 +11,7 @@ personal use.
 
 [中文说明](README.zh-CN.md)
 
-![Selection menu](design/menu-mockup.png)
+![Selecting a paragraph shows the toolbar; the card translates it and explains what it does in the article](docs/screenshots/translate.png)
 
 ## Install
 
@@ -74,7 +74,11 @@ npm run check    # typecheck + tests + build, the same thing CI runs
 npm run build    # emits dist/
 npm run watch    # rebuild on change (local development)
 npm run serve    # local fixture page at http://127.0.0.1:8765/manual.html
+npm run screenshots  # regenerate docs/screenshots/ from the real extension
 ```
+
+The screenshot task drives the browser that [docs/manual-test.md](docs/manual-test.md) starts, so start
+that one first.
 
 > The fixture page must be opened over http: content scripts only inject into `http`/`https` pages, so the
 > toolbar never appears under `file://`.
