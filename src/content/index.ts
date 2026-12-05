@@ -1,4 +1,5 @@
 import { extractContext, isCrossBlock } from "./context";
+import { canReplace } from "./card-state";
 import { ChatSession } from "./chat-session";
 import { captureSelection, type SelectionInfo } from "./selection";
 import { Card } from "./ui/card";
@@ -128,12 +129,8 @@ function startTranslate(): void {
 function startPolish(tone: Tone | null): void {
   const payload = selectionPayload();
   if (!payload) return;
-  if (tone) {
-    card.setTone(tone);
-  } else {
-    if (!openCard("polish")) return;
-    card.setTone(null);
-  }
+  if (!openCard("polish")) return;
+  card.setTone(tone);
   send({
     id: newId(),
     kind: "polish",
@@ -177,6 +174,15 @@ function onMessage(response: Response): void {
       if (lastRequest?.kind === "chat" && answer) session.append("assistant", answer);
       answer = "";
       card.finish(response.finish);
+      if (lastRequest?.kind === "polish" && current) {
+        card.setReplaceEnabled(
+          canReplace({
+            crossBlock: isCrossBlock(current.range),
+            chars: current.text.length,
+            finish: response.finish,
+          }),
+        );
+      }
       activeId = null;
       stopKeepalive();
       break;
