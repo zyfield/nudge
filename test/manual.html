@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Nudge manual test fixture</title>
+  <style>
+    body { max-width: 680px; margin: 40px auto; font: 17px/1.75 Georgia, "Times New Roman", serif; color: #2a2c2f; }
+    h1 { font-size: 28px; }
+    h2 { font-size: 18px; margin-top: 36px; border-top: 1px solid #eee; padding-top: 20px; }
+    code, pre { font-family: Consolas, monospace; font-size: 14px; }
+    pre { background: #f7f8f9; padding: 12px; border-radius: 8px; overflow-x: auto; }
+    .dark { background: #17181a; color: #e8eaed; padding: 20px; border-radius: 10px; }
+    .hint { font: 13px/1.6 system-ui, sans-serif; color: #5f6368; background: #f4f5f6; padding: 12px 14px; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <h1>Nudge manual test fixture</h1>
+  <p class="hint">
+    加载 <code>dist/</code> 后打开本页，按 <code>docs/manual-test.md</code> 的清单逐条试。
+    每段文字都可以划。
+  </p>
+
+  <h2>1 · 普通英文段落（翻译 + 追问）</h2>
+  <p>Every few months a new app promises to give you your attention back. It counts your minutes,
+     blocks your feeds, and tells you, at the end of the week, how much of your life you spent
+     looking at things you did not choose.</p>
+
+  <h2>2 · 中文段落（应跳过译文，只给解释）</h2>
+  <p>注意力经济的麻烦，不在于它让我们能看的东西太少，而在于它从不让我们在同一个东西上停留到足以理解它。</p>
+
+  <h2>3 · 嵌套标签（跨节点替换）</h2>
+  <p>The premise is <b>flattering</b>. It assumes the mind is a <i>muscle</i> that has simply
+     gone slack, and that a firmer grip will restore it.</p>
+
+  <h2>4 · 列表（块元素）</h2>
+  <ul>
+    <li>A paragraph asks for thirty seconds of stillness.</li>
+    <li>A feed offers thirty seconds of motion.</li>
+    <li>We do not lose the ability to read; we lose the habit of staying.</li>
+  </ul>
+
+  <h2>5 · 代码块（不应当作正文）</h2>
+  <pre><code>const attention = await fetch("/feed");
+for (const item of attention) { scroll(item); }</code></pre>
+
+  <h2>6 · 超长段落（> 2000 字符：润色应被禁用）</h2>
+  <p id="long"></p>
+
+  <h2>7 · 深色区块（卡片应跟随深色）</h2>
+  <div class="dark">
+    <p>Reading is the clearest case. A paragraph asks for thirty seconds of stillness; a feed
+       offers thirty seconds of motion.</p>
+  </div>
+
+  <h2>8 · 跨块选区（替换应置灰）</h2>
+  <p>Select from this paragraph…</p>
+  <p>…all the way into this one, then try “润色并替换”.</p>
+
+  <script>
+    const long = document.getElementById("long");
+    long.textContent = "What restores attention is rarely discipline. ".repeat(60);
+  </script>
+</body>
+</html>

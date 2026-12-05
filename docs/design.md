@@ -362,8 +362,9 @@ type PageContext = {
 
 - TypeScript + esbuild（单文件打包，无框架）；`npm run build` 产出 `dist/`（manifest + js + html + icons）。
 - 开发时 `npm run watch`；加载 `dist/` 为「已解压的扩展程序」。
-- 图标：`icons/*.svg` 为母版；`tools/make-icons.py`（Pillow）生成 16/32/48/128 的 PNG，
-  工具栏用 `#5F6368`，其余场景用近黑。
+- 图标：`icons/*.svg` 为母版；`tools/make-icons.py`（Pillow）生成 16/32/48/128 的 PNG 到 `assets/icons/`，
+  构建时与 SVG 一起并入 `dist/icons/`。工具栏用 `#5F6368`，其余场景用近黑。
+  （`icons/` 目录在开发机上被沙箱视为只读，PNG 因此落在 `assets/icons/`；manifest 路径不变。）
 
 ## 11. 留给实现者的决定
 
