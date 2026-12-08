@@ -5,7 +5,7 @@ export type PageContext = {
   heading?: string;
   before?: string;
   after?: string;
-  /** The page's declared language, e.g. "en" or "zh-CN". */
+  /** The language the text around the selection is written in, e.g. "en" or "zh". */
   lang?: string;
   truncated: boolean;
 };

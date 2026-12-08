@@ -35,6 +35,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Write for me takes the output language from the text around the caret instead of `html[lang]`. A localized
+  site keeps the interface language there — Azure DevOps serves a `zh-CN` document around English pull
+  request text — so a Chinese note on an English page came back as Chinese. The selection, the field's own
+  content, the surrounding paragraphs and the title now decide; the declared tag is the fallback when the
+  sample is too short to tell.
 - Insert and replace now focus the field before writing the value. Editors that re-render on focus from their
   own model were wiping the write: in the Azure DevOps pull-request comment box (a controlled Bolt textarea)
   the card closed and showed 「已插入」 with the field still empty. Undo focuses first for the same reason.

@@ -24,6 +24,41 @@ const BLOCKS = new Set([
 const HEADINGS = "h1,h2,h3,h4,h5,h6";
 const SEGMENT_CAP = 400;
 
+const CJK = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]/g;
+const KANA = /[\u3040-\u30ff]/g;
+const HANGUL = /[\uac00-\ud7af\u1100-\u11ff]/g;
+const LATIN = /[A-Za-z\u00c0-\u024f]/g;
+
+/** Shorter samples cannot speak for the text; the declared tag does instead. */
+const LANG_SAMPLE_MIN = 24;
+
+/**
+ * The language the text is actually written in. A localized site keeps the
+ * interface language in `html[lang]` — Azure DevOps serves a zh-CN document
+ * around English pull request text — so the text decides, and the declared tag
+ * is only the fallback for a sample too short to tell.
+ */
+export function detectLanguage(sample: string, declared: string | undefined): string | undefined {
+  const compact = sample.replace(/\s+/g, "");
+  const kana = compact.match(KANA)?.length ?? 0;
+  const hangul = compact.match(HANGUL)?.length ?? 0;
+  const cjk = compact.match(CJK)?.length ?? 0;
+  const latin = compact.match(LATIN)?.length ?? 0;
+  const letters = kana + hangul + cjk + latin;
+  if (letters === 0) return declared;
+
+  const share = (count: number) => count / letters;
+  if (share(hangul) > 0.3) return "ko";
+  if (share(kana) > 0.15) return "ja";
+  // Chinese characters are decisive even in a couple of words.
+  if (share(kana + hangul + cjk) >= 0.5) return "zh";
+  if (letters < LANG_SAMPLE_MIN) return declared;
+  // Latin-script text: a declared non-CJK language (fr, de, …) still describes
+  // it, while a CJK tag is the interface language and says nothing about it.
+  if (share(cjk) < 0.1 && !/^(zh|ja|ko)(-|$)/i.test(declared ?? "")) return declared;
+  return "en";
+}
+
 function textOf(node: Element | null): string {
   return (node?.textContent ?? "").replace(/\s+/g, " ").trim();
 }
@@ -66,7 +101,7 @@ export function isCrossBlock(range: Range): boolean {
   return start !== end;
 }
 
-export function extractContext(range: Range, maxChars = 1500): PageContext {
+export function extractContext(range: Range, maxChars = 1500, nearby = ""): PageContext {
   const block = nearestBlock(range.startContainer);
   let before = "";
   let after = "";
@@ -80,6 +115,13 @@ export function extractContext(range: Range, maxChars = 1500): PageContext {
 
   const title = document.title ?? "";
   const heading = findHeading(block);
+  // The text at the caret leads the sample, then the field's own text and the
+  // selection: the interface language says nothing about any of them.
+  const locally = block ? textOf(block).slice(0, SEGMENT_CAP) : "";
+  const lang = detectLanguage(
+    [locally, nearby, title, heading ?? "", before, after].join("\n"),
+    document.documentElement.lang || undefined,
+  );
   const fixed = title.length + (heading?.length ?? 0);
   const budget = Math.max(0, maxChars - fixed);
 
@@ -98,7 +140,7 @@ export function extractContext(range: Range, maxChars = 1500): PageContext {
     heading,
     before,
     after,
-    lang: document.documentElement.lang || undefined,
+    lang,
     truncated,
   };
 }

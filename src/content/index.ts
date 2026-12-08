@@ -163,7 +163,13 @@ function contextRange(selection: SelectionInfo): Range {
 function selectionPayload(): { text: string; context: ReturnType<typeof extractContext> } | null {
   if (!current) return null;
   if (!selectionRect(current)) return null;
-  context = extractContext(contextRange(current));
+  // The selection and the field's own text lead the language sample: on a
+  // localized site the interface language says nothing about the text.
+  context = extractContext(
+    contextRange(current),
+    undefined,
+    [current.text, draftFor(current) ?? ""].join("\n"),
+  );
   return { text: current.text, context };
 }
 
