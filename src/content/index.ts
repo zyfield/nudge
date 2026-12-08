@@ -264,7 +264,16 @@ function insertWrite(): void {
     if (current.range.toString() !== current.text) return;
     handle = insertAtRange(current.range, text);
   }
-  if (!handle) return;
+  if (!handle) {
+    // The page refused the write (a controlled field put its own value back).
+    // Keep the card and the draft so the user can retry somewhere else.
+    toast.notice(
+      overlay.root,
+      rect,
+      current.text.length > 0 ? "没能替换，页面没接受这次修改" : "没能插入，页面没接受这段文字",
+    );
+    return;
+  }
 
   // The insertion fires focus/input events of its own; keep the toolbar from
   // popping back up over the text we just wrote.
@@ -365,7 +374,10 @@ function replaceWithResult(): void {
     : current.range && isReplaceableRange(current.range)
       ? replaceSelection(current.range, text)
       : null;
-  if (!handle) return;
+  if (!handle) {
+    toast.notice(overlay.root, rect, "没能替换，页面没接受这次修改");
+    return;
+  }
 
   // The replacement fires an input event of its own; keep the caret toolbar
   // from popping back up over the text we just wrote.

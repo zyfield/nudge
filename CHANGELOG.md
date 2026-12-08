@@ -33,6 +33,14 @@ All notable changes to this project are documented here. The format follows
 - Development dependencies moved to TypeScript 7, vitest 5, jsdom 31 and `@types/node` 26. The shipped
   bundle is unchanged.
 
+### Fixed
+
+- Insert and replace now focus the field before writing the value. Editors that re-render on focus from their
+  own model were wiping the write: in the Azure DevOps pull-request comment box (a controlled Bolt textarea)
+  the card closed and showed 「已插入」 with the field still empty. Undo focuses first for the same reason.
+- A write the page still refuses is reported as 「没能插入」 / 「没能替换」 and the card stays open, instead of
+  claiming a success that left the page unchanged.
+
 ## [0.1.0] - 2026-12-05
 
 First public release.

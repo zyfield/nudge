@@ -24,9 +24,48 @@ function fireInput(control: HTMLInputElement | HTMLTextAreaElement, inputType: s
   control.dispatchEvent(event);
 }
 
+function focusControl(control: HTMLInputElement | HTMLTextAreaElement): void {
+  try {
+    control.focus({ preventScroll: true });
+  } catch {
+    /* some controls refuse focus; the write below still fires */
+  }
+}
+
+/**
+ * Write one value into the control through the native setter, then replay the
+ * edit as an input event so the page's own state (React and friends) follows.
+ * Returns false when the page put its own value back — the caller must not
+ * claim a write that did not land.
+ */
+function writeValue(
+  control: HTMLInputElement | HTMLTextAreaElement,
+  setValue: (value: string) => void,
+  value: string,
+  start: number,
+  end: number,
+  inputType: string,
+  data?: string,
+): boolean {
+  setValue(value);
+  try {
+    control.setSelectionRange(start, end);
+  } catch {
+    /* selection API unsupported on this input type */
+  }
+  fireInput(control, inputType, data);
+  return control.value === value;
+}
+
 /**
  * Swap the selected characters inside an input/textarea, keeping enough state
- * to put the original back. Returns null when the control changed under us.
+ * to put the original back. Returns null when the control changed under us or
+ * when the page refused the write.
+ *
+ * Focusing has to come before the value: a controlled field (Azure DevOps'
+ * Bolt textarea, any React input) re-renders on focus and pushes its own model
+ * value back into the DOM, so text written while the field was blurred is gone
+ * before the input event can carry it anywhere.
  */
 export function replaceInControl(
   control: HTMLInputElement | HTMLTextAreaElement,
@@ -40,16 +79,16 @@ export function replaceInControl(
 
   const original = control.value;
   const next = original.slice(0, start) + text + original.slice(end);
+  const caret = start + text.length;
   const setValue = nativeValueSetter(control);
-  setValue(next);
-  try {
-    control.focus({ preventScroll: true });
-    const caret = start + text.length;
-    control.setSelectionRange(caret, caret);
-  } catch {
-    /* selection API unsupported on this input type */
+
+  focusControl(control);
+  // A render can land between the focus and the write; one retry covers the
+  // page that re-asserts its model a moment late.
+  if (!writeValue(control, setValue, next, caret, caret, "insertReplacementText", text)) {
+    focusControl(control);
+    if (!writeValue(control, setValue, next, caret, caret, "insertReplacementText", text)) return null;
   }
-  fireInput(control, "insertReplacementText", text);
 
   return {
     rect,
@@ -57,14 +96,10 @@ export function replaceInControl(
       // The user (or the site) may have edited the value after the replace; in
       // that case putting the old text back would destroy their work.
       if (control.value !== next) return;
-      setValue(original);
-      try {
-        control.focus({ preventScroll: true });
-        control.setSelectionRange(start, end);
-      } catch {
-        /* ignore */
-      }
-      fireInput(control, "historyUndo");
+      // Focus first here too: the field was blurred when the undo chip was
+      // clicked, and a focus-time re-render would otherwise restore `next`.
+      focusControl(control);
+      writeValue(control, setValue, original, start, end, "historyUndo");
     },
   };
 }

@@ -254,4 +254,54 @@ describe("replaceInControl", () => {
     handle.undo();
     expect(area.value).toBe("Hi world, edited");
   });
+
+  it("writes after the focus, so a field that re-renders on focus keeps the text", () => {
+    // A controlled field such as Azure DevOps' Bolt textarea: blurring leaves
+    // the DOM ahead of the model, and the render that focus triggers puts the
+    // model value back. Writing before the focus would be erased right there.
+    document.body.innerHTML = "<textarea>Hello world</textarea>";
+    const area = document.querySelector("textarea")!;
+    let model = area.value;
+    area.addEventListener("focus", () => {
+      area.value = model;
+    });
+    area.addEventListener("input", () => {
+      model = area.value;
+    });
+
+    const handle = replaceInControl(area, 6, 11, "world", "there", box());
+    expect(handle).not.toBeNull();
+    expect(area.value).toBe("Hello there");
+    expect(model).toBe("Hello there");
+  });
+
+  it("undoes after the focus, so a field that re-renders on focus gets the original back", () => {
+    document.body.innerHTML = "<textarea>Hello world</textarea>";
+    const area = document.querySelector("textarea")!;
+    let model = area.value;
+    area.addEventListener("focus", () => {
+      area.value = model;
+    });
+    area.addEventListener("input", () => {
+      model = area.value;
+    });
+
+    const handle = replaceInControl(area, 0, 0, "", "Draft ", box())!;
+    expect(area.value).toBe("Draft Hello world");
+
+    // Clicking the undo chip moves focus off the field first.
+    area.blur();
+    handle.undo();
+    expect(area.value).toBe("Hello world");
+    expect(model).toBe("Hello world");
+  });
+
+  it("gives up instead of reporting a write the page overwrote", () => {
+    document.body.innerHTML = "<textarea></textarea>";
+    const area = document.querySelector("textarea")!;
+    area.addEventListener("input", () => {
+      area.value = "";
+    });
+    expect(replaceInControl(area, 0, 0, "", "Draft", box())).toBeNull();
+  });
 });

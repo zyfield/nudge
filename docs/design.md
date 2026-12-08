@@ -391,6 +391,11 @@ user message 带：页面标题 / 所在小节 / 页面语言 / 前后段 / 输�
 
 - input/textarea：有选区时用 `replaceInControl(control, start, end, 选中文字, 新文本)` 替换选区；
   无选区时做一次零长度切片插入。两者都走 value setter + `input` 事件。
+- 顺序是**先 `focus()` 再写 value**：受控字段（Azure DevOps 评论框用的 Bolt textarea、普通 React
+  输入框）在获得焦点时会按自己的模型重渲染，模糊状态下写进去的值会被这次渲染覆盖，随后的 `input`
+  事件带过去的其实是空值——现象就是「点了插入，卡片关了，框里什么也没有」。写完再校验一次
+  `control.value`，被页面改写就返回 `null`，由调用方提示「没能插入 / 没能替换」并保留卡片，绝不
+  假报成功。
 - contenteditable：把原 Range 放回页面，优先 `document.execCommand("insertText")`；
   有选区时它会替换选中内容，无选区时插入光标处。命令不可用时，有选区走 `replaceSelection`，
   无选区用 DOM text node 插入并派发 `input`。

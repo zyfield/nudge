@@ -57,4 +57,14 @@ describe("Toast", () => {
     document.body.dispatchEvent(new Event("input", { bubbles: true }));
     expect(root.querySelector(".toast")).toBeNull();
   });
+
+  it("shows a failed write as a plain message, with nothing to undo", () => {
+    const root = makeRoot();
+    const toast = new Toast();
+    toast.notice(root, rect, "没能插入，页面没接受这段文字");
+    const node = root.querySelector(".toast");
+    expect(node?.textContent).toBe("没能插入，页面没接受这段文字");
+    expect(node?.querySelector("button")).toBeNull();
+    toast.dismiss();
+  });
 });
