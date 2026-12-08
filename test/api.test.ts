@@ -15,6 +15,7 @@ function sseResponse(chunks: string[], status = 200): Response {
 const base: Omit<StreamOptions, "onDelta"> = {
   apiKey: "sk-test",
   model: "deepseek-flash",
+  baseUrl: "https://api.deepseek.com",
   messages: [{ role: "user", content: "hi" }],
   maxTokens: 100,
   temperature: 0.3,
@@ -42,11 +43,27 @@ describe("streamCompletion", () => {
     vi.stubGlobal("fetch", fetchMock);
     await streamCompletion({ ...base, onDelta: () => {} });
     const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>;
+    expect(calls[0]![0]).toBe("https://api.deepseek.com/chat/completions");
     const body = JSON.parse(String(calls[0]![1].body));
     expect(body.thinking).toEqual({ type: "disabled" });
     expect(body.stream).toBe(true);
     expect(body.stream_options).toEqual({ include_usage: true });
     expect(body.model).toBe("deepseek-flash");
+  });
+
+  it("calls a third-party base URL and drops the DeepSeek-only thinking param", async () => {
+    const fetchMock = vi.fn(async () => sseResponse(["data: [DONE]\n\n"]));
+    vi.stubGlobal("fetch", fetchMock);
+    await streamCompletion({
+      ...base,
+      baseUrl: "https://openrouter.ai/api/v1",
+      onDelta: () => {},
+    });
+    const calls = fetchMock.mock.calls as unknown as Array<[string, RequestInit]>;
+    expect(calls[0]![0]).toBe("https://openrouter.ai/api/v1/chat/completions");
+    const body = JSON.parse(String(calls[0]![1].body));
+    expect(body.thinking).toBeUndefined();
+    expect(body.stream_options).toEqual({ include_usage: true });
   });
 
   it("maps 401 to unauthorized", async () => {

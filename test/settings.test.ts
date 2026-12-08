@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getSettings, saveSettings } from "../src/shared/settings";
+import { getSettings, normalizeModel, parseBaseUrl, saveSettings } from "../src/shared/settings";
 
 const store = new Map<string, unknown>();
 
@@ -23,12 +23,72 @@ beforeEach(() => {
 
 describe("settings", () => {
   it("returns defaults when nothing is stored", async () => {
-    expect(await getSettings()).toEqual({ apiKey: "", model: "deepseek-flash" });
+    expect(await getSettings()).toEqual({
+      apiKey: "",
+      model: "deepseek-flash",
+      baseUrl: "https://api.deepseek.com",
+    });
   });
 
   it("persists a partial patch without dropping the key", async () => {
     await saveSettings({ apiKey: "sk-test" });
     await saveSettings({ model: "deepseek-v4-pro" });
-    expect(await getSettings()).toEqual({ apiKey: "sk-test", model: "deepseek-v4-pro" });
+    expect(await getSettings()).toEqual({
+      apiKey: "sk-test",
+      model: "deepseek-v4-pro",
+      baseUrl: "https://api.deepseek.com",
+    });
+  });
+
+  it("keeps a saved base URL and falls back when it is unusable", async () => {
+    await saveSettings({ baseUrl: "https://openrouter.ai/api/v1" });
+    expect((await getSettings()).baseUrl).toBe("https://openrouter.ai/api/v1");
+
+    store.set("baseUrl", "ftp://nope");
+    expect((await getSettings()).baseUrl).toBe("https://api.deepseek.com");
+  });
+
+  it("keeps a custom model name and trims it", async () => {
+    await saveSettings({ model: "  openai/gpt-4o-mini  " });
+    expect((await getSettings()).model).toBe("openai/gpt-4o-mini");
+
+    store.set("model", "");
+    expect((await getSettings()).model).toBe("deepseek-flash");
+  });
+});
+
+describe("normalizeModel", () => {
+  it("trims, defaults and caps the id", () => {
+    expect(normalizeModel(" deepseek-v4-pro ")).toBe("deepseek-v4-pro");
+    expect(normalizeModel("")).toBe("deepseek-flash");
+    expect(normalizeModel(undefined)).toBe("deepseek-flash");
+    expect(normalizeModel("x".repeat(200))).toHaveLength(100);
+  });
+});
+
+describe("parseBaseUrl", () => {
+  it("assumes https for a bare host", () => {
+    expect(parseBaseUrl("api.deepseek.com")).toBe("https://api.deepseek.com");
+  });
+
+  it("drops trailing slashes and a pasted /chat/completions", () => {
+    expect(parseBaseUrl("https://openrouter.ai/api/v1/")).toBe("https://openrouter.ai/api/v1");
+    expect(parseBaseUrl("https://openrouter.ai/api/v1/chat/completions")).toBe(
+      "https://openrouter.ai/api/v1",
+    );
+  });
+
+  it("keeps http for a local service", () => {
+    expect(parseBaseUrl("http://localhost:11434/v1")).toBe("http://localhost:11434/v1");
+  });
+
+  it("drops query and hash", () => {
+    expect(parseBaseUrl("https://x.dev/v1?token=1#top")).toBe("https://x.dev/v1");
+  });
+
+  it("rejects empty input and non-http schemes", () => {
+    expect(parseBaseUrl("")).toBeNull();
+    expect(parseBaseUrl("   ")).toBeNull();
+    expect(parseBaseUrl("ftp://x.dev")).toBeNull();
   });
 });

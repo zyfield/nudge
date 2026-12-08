@@ -44,8 +44,11 @@
   所以请求必须由 service worker 发出，内容脚本只通过消息拿流。
 - **service worker 会休眠**：30s 无事件即被回收。流式输出期间每条消息都会重置计时；再加一条 20s 的
   keepalive ping 兜底。
-- **API（2026-12-05 已实测）**：`POST https://api.deepseek.com/chat/completions`，返回 `text/event-stream`。
-  模型 `deepseek-flash` 正常；`thinking: {type: "disabled"}` 被接受；`stream_options.include_usage` 生效。
+- **API（2026-12-05 已实测，2026-12-08 起地址可配）**：`POST <服务地址>/chat/completions`，默认
+  `https://api.deepseek.com`，返回 `text/event-stream`。模型 `deepseek-flash` 正常；
+  `thinking: {type: "disabled"}` 被接受；`stream_options.include_usage` 生效。
+  服务地址可以换成任何 OpenAI 兼容端点；**`thinking` 只发给 `api.deepseek.com`**——别的服务商收到
+  不认识的参数多半直接 400。模型名是自由文本，两个 DeepSeek 型号作为预设。
   实测到的四件事：
   1. **不传 `thinking` 时，流里先来的是 `reasoning_content`**，正文要等思考完——所以必须显式关掉
      （否则用户盯着卡片看模型「想」而不出结果）。
@@ -175,7 +178,8 @@
 ## 6. 架构
 
 ```
-manifest.json            MV3；permissions: storage；host_permissions: https://api.deepseek.com/*
+manifest.json            MV3；permissions: storage；host_permissions: https://api.deepseek.com/*；
+                         optional_host_permissions: https://*/*、http://*/*（换服务商时按域名申请）
 src/
   background.ts          SW：收端口消息、读 key、发请求、解析 SSE、回推 delta/结束/错误
   content/
@@ -235,11 +239,18 @@ type Response =
 `chrome.storage.local`：
 
 ```ts
-{ apiKey: string, model: "deepseek-flash" | "deepseek-v4-pro", hasKey?: boolean }
+{ apiKey: string, model: string, baseUrl: string }
 ```
 
 - Key 只在 SW 与设置页出现，内容脚本永远拿不到。
-- 设置页：密码框（可显示/隐藏）、模型选择、`测试连接`（发一条 8 token 的请求判断 401/网络）。
+- 设置页：服务地址（可空，默认 DeepSeek；带 DeepSeek / OpenRouter / SiliconFlow / 本地 Ollama 四个
+  一键预设）、密码框（可显示/隐藏）、模型（自由文本，带 `deepseek-flash` / `deepseek-v4-pro` 两个预设）、
+  `测试连接`（发一条 8 token 的请求判断 401/网络）。
+- 模型名只做 `trim()` 与 100 字符上限，空值回落到 `deepseek-flash`；具体名字对不对由服务商决定。
+- 服务地址接受裸域名、结尾斜杠、以及整条 `/chat/completions`：`parseBaseUrl` 统一成不带结尾斜杠的
+  规范地址，请求时再拼 `/chat/completions`；非 http(s) 或解析失败按默认地址处理。
+- 除 DeepSeek 以外的域名走 `optional_host_permissions`，保存/测试时由点击手势当场
+  `chrome.permissions.request` 只申请该 origin；拒绝就提示且不保存。默认安装权限不变。
 
 ## 7. 关键技术点
 
@@ -393,7 +404,7 @@ user message 带：页面标题 / 所在小节 / 页面语言 / 前后段 / 输�
 | --- | --- |
 | 没有 Key / Key 无效（401） | 卡片内提示 + 「去设置」按钮（`chrome.runtime.openOptionsPage`） |
 | 429 限流 | 「请求太频繁，等几秒再试」+ 重试按钮 |
-| 网络失败 / 超时（30s 无首字） | 「连不上 DeepSeek」+ 重试 |
+| 网络失败 / 超时（30s 无首字） | 「连不上服务」+ 重试 |
 | 5xx | 同上，保留原文，不丢上下文 |
 | 用户 abort | 静默，保留已生成的部分，输入框可继续 |
 | 页面卸载 | 端口断开，SW 中止请求 |
@@ -403,6 +414,8 @@ user message 带：页面标题 / 所在小节 / 页面语言 / 前后段 / 输�
 - 模型输出**一律当纯文本**渲染（`textContent` + `<br>`），不解析 Markdown、不 `innerHTML`。
 - 页面内容进 prompt 前后加定界符（`<<<` / `>>>`），并保留防注入句。
 - API Key 不进内容脚本、不进日志；错误信息里不打印请求头。
+- 请求只发往设置里的服务地址（默认 `api.deepseek.com`）；换成别的域名，保存时当场向用户申请该
+  origin 的权限，默认安装不带全网访问权限。
 - 请求体里带 `user_id` 可选，v1 不传。
 
 ## 8. 边界与降级
@@ -461,5 +474,7 @@ user message 带：页面标题 / 所在小节 / 页面语言 / 前后段 / 输�
    无选区时生成结果插在光标处；输出语言跟页面走；打字时工具栏收起——**已定**（2026-12-05 新增）。
 8. 帮我写加语气行，与润色共用「更正式 / 更口语 / 更简洁 / 更生动」四个词——**已定**（2026-12-08 新增）：
    表单里先选或生成后就地重写，默认中性语气，再点一次取消；语气只改措辞，不删事实。
+9. 服务地址可配置成任何 OpenAI 兼容端点——**已定**（2026-12-08 新增）：默认 DeepSeek，额外域名在保存时
+   按 origin 申请权限；`thinking` 只对 DeepSeek 发。模型名同一天改成自由文本，两个 DeepSeek 型号只作预设。
 
 没有悬而未决的问题了。

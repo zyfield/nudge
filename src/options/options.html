@@ -20,20 +20,35 @@
     </header>
 
     <label class="field">
-      <span class="label">DeepSeek API Key</span>
+      <span class="label">服务地址</span>
+      <input id="base" type="text" spellcheck="false" placeholder="https://api.deepseek.com">
+      <span class="presets">
+        <button type="button" class="preset" data-base="https://api.deepseek.com">DeepSeek</button>
+        <button type="button" class="preset" data-base="https://openrouter.ai/api/v1">OpenRouter</button>
+        <button type="button" class="preset" data-base="https://api.siliconflow.cn/v1">SiliconFlow</button>
+        <button type="button" class="preset" data-base="http://localhost:11434/v1">Ollama（本地）</button>
+      </span>
+      <span class="hint">需兼容 OpenAI 接口。留空则使用 DeepSeek；更换域名时仅申请该域名的访问权限。</span>
+    </label>
+
+    <label class="field">
+      <span class="label">API Key</span>
       <span class="row">
         <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-...">
         <button id="toggle" class="ghost" type="button">显示</button>
       </span>
-      <span class="hint">只存在本机 <code>chrome.storage.local</code>，不会上传到任何地方。</span>
+      <span class="hint">仅保存在本机 <code>chrome.storage.local</code>，不会上传。</span>
     </label>
 
     <label class="field">
       <span class="label">模型</span>
-      <select id="model">
-        <option value="deepseek-flash">deepseek-flash（默认，快）</option>
-        <option value="deepseek-v4-pro">deepseek-v4-pro（更强，更贵）</option>
-      </select>
+      <input id="model" type="text" spellcheck="false" placeholder="deepseek-flash">
+      <span class="presets">
+        <button type="button" class="preset" data-model="deepseek-flash">deepseek-flash</button>
+        <button type="button" class="preset" data-model="deepseek-v4-pro">deepseek-v4-pro</button>
+      </span>
+      <span class="hint">填写服务商文档中的模型名，例如 <code>openai/gpt-4o-mini</code>；留空则使用
+        <code>deepseek-flash</code>。</span>
     </label>
 
     <div class="actions">
@@ -42,7 +57,8 @@
       <span id="status" class="status" role="status"></span>
     </div>
 
-    <p class="foot">请求只发往 <code>api.deepseek.com</code>；每次只发送选中的文字与相邻一两段上下文（≤1500 字符）。</p>
+    <p class="foot">请求仅发送至上方服务地址（默认 <code>api.deepseek.com</code>），内容为选中的文本与相邻
+      一两段上下文（≤1500 字符）。</p>
   </main>
   <script src="options.js"></script>
 </body>

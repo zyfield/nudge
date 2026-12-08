@@ -2,7 +2,24 @@ import type { ChatMessage } from "../shared/prompts";
 import type { ErrorCode } from "../shared/protocol";
 import { SseDecoder } from "../shared/sse";
 
-const ENDPOINT = "https://api.deepseek.com/chat/completions";
+const DEEPSEEK_HOST = "api.deepseek.com";
+
+/** The configured service, always addressed as its OpenAI-compatible endpoint. */
+export function chatCompletionsUrl(baseUrl: string): string {
+  return `${baseUrl.replace(/\/+$/, "")}/chat/completions`;
+}
+
+/**
+ * `thinking` is a DeepSeek-only parameter; sending it to another
+ * OpenAI-compatible provider is a 400 on most of them.
+ */
+function deepSeekThinkingOff(baseUrl: string): boolean {
+  try {
+    return new URL(baseUrl).hostname === DEEPSEEK_HOST;
+  } catch {
+    return false;
+  }
+}
 
 export class ApiError extends Error {
   readonly code: ErrorCode;
@@ -19,6 +36,7 @@ export class ApiError extends Error {
 export type StreamOptions = {
   apiKey: string;
   model: string;
+  baseUrl: string;
   messages: ChatMessage[];
   maxTokens: number;
   temperature: number;
@@ -29,7 +47,7 @@ export type StreamOptions = {
 export async function streamCompletion(opts: StreamOptions): Promise<{ finish?: string }> {
   let res: Response;
   try {
-    res = await fetch(ENDPOINT, {
+    res = await fetch(chatCompletionsUrl(opts.baseUrl), {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -40,7 +58,7 @@ export async function streamCompletion(opts: StreamOptions): Promise<{ finish?: 
         messages: opts.messages,
         max_tokens: opts.maxTokens,
         temperature: opts.temperature,
-        thinking: { type: "disabled" },
+        ...(deepSeekThinkingOff(opts.baseUrl) ? { thinking: { type: "disabled" } } : {}),
         stream: true,
         stream_options: { include_usage: true },
       }),

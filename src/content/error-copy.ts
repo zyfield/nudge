@@ -12,9 +12,9 @@ export function errorCopy(code: string): ErrorCopy | null {
     case "rate_limit":
       return { title: "请求太频繁", detail: "等几秒再试。", action: "重试" };
     case "server":
-      return { title: "DeepSeek 出错了", detail: "稍后再试一次。", action: "重试" };
+      return { title: "服务出错了", detail: "稍后再试一次。", action: "重试" };
     case "network":
-      return { title: "连不上 DeepSeek", detail: "检查网络后重试。", action: "重试" };
+      return { title: "连不上服务", detail: "检查网络后重试。", action: "重试" };
     case "empty":
       return { title: "这次没生成出来", detail: "再试一次。", action: "重试" };
     default:

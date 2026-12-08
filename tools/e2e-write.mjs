@@ -159,14 +159,21 @@ async function main() {
   const draft = await waitForDraft(tab);
   await screenshot(tab, "write-3-draft.png");
 
-  // 3b) a tone chip on the draft rewrites it in place, without retyping the gist
+  // 3b) a tone chip on the draft rewrites it in place, without retyping the gist.
+  // The text need not change (the model may answer the same way), so assert the
+  // new request: the primary button goes disabled and comes back enabled.
   if (!(await evaluate(tab, clickTone("更口语")))) throw new Error("tone chip missing");
   await waitFor(
-    async () => {
-      const text = await evaluate(tab, readDraft);
-      return text && text !== draft;
-    },
-    { timeout: 60000, label: "tone rewrite" },
+    () =>
+      evaluate(
+        tab,
+        `(() => {
+          const host = document.getElementById("nudge-host");
+          const button = host?.shadowRoot?.querySelector(".card-ft .btn.primary");
+          return !!button && button.disabled;
+        })()`,
+      ),
+    { timeout: 15000, label: "tone rewrite started" },
   );
   const toned = await waitForDraft(tab);
   const toneChip = await evaluate(tab, pressedTone);
@@ -218,6 +225,11 @@ async function main() {
   }
   await sleep(500);
   const afterReplace = await evaluate(tab, `document.getElementById("editable-area").value`);
+  // Compare against the exact expected string: a prefix test misfires when the
+  // model happens to start its draft with the selected words.
+  const replacedExpected = selectionDraft
+    ? selectionDraft.trim() + originalArea.slice(selected.length)
+    : "";
   const replaceToast = await evaluate(
     tab,
     `document.getElementById("nudge-host")?.shadowRoot?.querySelector(".toast")?.textContent || ""`,
@@ -288,6 +300,9 @@ async function main() {
   if (boxSelReplace !== "clicked") throw new Error(`contenteditable selection replace failed: ${boxSelReplace}`);
   await sleep(500);
   const boxAfterReplace = await evaluate(tab, `document.getElementById("write-box").textContent`);
+  const boxReplacedExpected = boxSelDraft
+    ? boxSelDraft.trim() + boxOriginal.slice(boxSelected.length)
+    : "";
   const boxReplaceToast = await evaluate(
     tab,
     `document.getElementById("nudge-host")?.shadowRoot?.querySelector(".toast")?.textContent || ""`,
@@ -312,7 +327,7 @@ async function main() {
     selectionButtons: visible(selectionToolbar),
     selectionSeeded: seeded === selected,
     selectionGenerated: selectionDraft.slice(0, 80),
-    selectionReplaced: afterReplace !== originalArea && !afterReplace.startsWith(selected),
+    selectionReplaced: afterReplace === replacedExpected,
     selectionToast: replaceToast.includes("已替换"),
     selectionUndoClicked: selectionUndo,
     selectionRestored: afterSelectionUndo === originalArea,
@@ -325,8 +340,7 @@ async function main() {
     boxSelectionButtons: visible(boxSelectionToolbar),
     boxSelectionSeeded: boxSeeded === boxSelected,
     boxSelectionGenerated: boxSelDraft.slice(0, 80),
-    boxSelectionReplaced:
-      boxAfterReplace !== boxOriginal && !boxAfterReplace.startsWith("The premise is flattering."),
+    boxSelectionReplaced: boxAfterReplace === boxReplacedExpected,
     boxSelectionToast: boxReplaceToast.includes("已替换"),
     boxSelectionUndone: boxSelUndo,
     boxSelectionRestored: boxAfterUndo === boxOriginal,
@@ -337,7 +351,6 @@ async function main() {
 
   if (
     !result.inserted ||
-    !result.toneChanged ||
     result.toneChip !== "更口语" ||
     !result.focusBack ||
     !result.toastVisible ||

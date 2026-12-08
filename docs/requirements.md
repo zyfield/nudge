@@ -129,3 +129,13 @@
 - 表单里先选语气再生成，或生成后在草稿下方点一个就地重写；不用重新输入大意，同一张卡片内换版本。
 - 默认不选语气（适合邮件 / 评论）；再点一次已选中的语气即取消，回到中性语气。
 - 语气只改措辞与结构，不删用户给的事实与信息量。
+
+## 10. 变更（2026-12-08）：支持第三方 API 服务商
+
+- 设置页新增「服务地址」：默认 `https://api.deepseek.com`，可填任何 OpenAI 兼容端点
+  （OpenRouter、SiliconFlow、本地 Ollama 等），插件请求 `<地址>/chat/completions`。
+- 地址可以只填到域名或 `/v1`，也能直接贴整条 `/chat/completions`；结尾斜杠会被去掉。
+- 非 DeepSeek 域名走可选权限，保存时按 origin 弹一次授权；拒绝则不保存，默认安装不扩权。
+- 模型改为自由文本：填服务商文档里的模型名即可（如 `openai/gpt-4o-mini`），两个 DeepSeek 型号作为预设。
+  留空回落 `deepseek-flash`；名字是否有效由服务商决定。
+- `thinking` 这类 DeepSeek 专有参数只发给 `api.deepseek.com`。

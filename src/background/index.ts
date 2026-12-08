@@ -27,6 +27,7 @@ async function testConnection(): Promise<{ ok: boolean; code?: string }> {
     await streamCompletion({
       apiKey: settings.apiKey,
       model: settings.model,
+      baseUrl: settings.baseUrl,
       messages: [{ role: "user", content: "ping" }],
       maxTokens: 4,
       temperature: 0,

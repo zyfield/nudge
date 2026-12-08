@@ -7,7 +7,7 @@
 
 浏览器扩展：在网页上选中一段文字，旁边浮出一个小工具栏——**翻译并解释**；在能编辑的地方
 （输入框、textarea、contenteditable）还能**润色并替换**。光标落在可编辑区域时，还能用**帮我写**
-把一句中文大意写成可直接发送的正文。用 DeepSeek API，个人自用。
+把一句中文大意写成可直接发送的正文。模型默认走 DeepSeek API，也可以填任何 OpenAI 兼容的服务地址。个人自用。
 
 ![选中一段文字后浮出工具栏，卡片给出译文并解释它在文章里起什么作用](docs/screenshots/translate.png)
 
@@ -24,7 +24,9 @@ npm run build
 
 1. 打开 `edge://extensions`（Chrome 是 `chrome://extensions`）。
 2. 打开「开发人员模式」→「加载解压缩的扩展」→ 选 `dist/`。
-3. 点工具栏的 Nudge 图标打开设置，填入 DeepSeek API Key，点「测试连接」。
+3. 点工具栏的 Nudge 图标打开设置，填入 API Key；不用 DeepSeek 就再填服务地址
+   （如 `https://openrouter.ai/api/v1`）和该服务商文档里的模型名，点「测试连接」。第一次换到别的域名时
+   会单独申请该域名的权限。
 
 > 构建产物在 `dist/`；改了代码要重新 `npm run build`，然后在扩展页点一次「重新加载」。
 
@@ -52,8 +54,8 @@ npm run build
 ## 隐私
 
 - API Key 只存在本机 `chrome.storage.local`，内容脚本拿不到，也不会进入日志。
-- 请求只发往 `api.deepseek.com`；每次只发送选中的文字、相邻一两段上下文（≤1500 字符）；
-  帮我写额外发送输入框里已有的内容（≤1500 字符）和你写下的大意。
+- 请求只发往设置里填的服务地址（默认 `api.deepseek.com`）；每次只发送选中的文字、相邻一两段上下文
+  （≤1500 字符）；帮我写额外发送输入框里已有的内容（≤1500 字符）和你写下的大意。
 - 没有遥测、没有后端、没有账号。
 
 ## 开发
@@ -81,6 +83,9 @@ npm run screenshots  # 用真实扩展重新生成 docs/screenshots/ 里的截�
 - 不处理 iframe 内部的选区。
 - 只读页面只提供翻译；润色与帮我写只在可编辑控件（输入框 / textarea / contenteditable）里出现。
 - 帮我写会带上页面标题、最近标题、前后段与输入框草稿；Jira 工单正文若离评论框很远，可能抓不到。
+- 模型是自由文本；两个 DeepSeek 型号只是预设，填服务商文档里的名字即可（`openai/gpt-4o-mini`、
+  `deepseek-chat`……），名字写错会得到服务商返回的错误。
+- 关闭思考这类 DeepSeek 专有参数只发给 `api.deepseek.com`；其他服务商收到的是标准 OpenAI 兼容请求体。
 - 富文本编辑器（Gmail / Jira）的插入优先走浏览器的编辑命令；极少数编辑器会在重渲染时覆盖插入结果。
 - 不解析 Markdown；模型输出按纯文本渲染。
 - 同一张卡片最多保留最近 8 轮追问。

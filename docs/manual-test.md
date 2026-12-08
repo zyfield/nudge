@@ -92,6 +92,16 @@ node tools/screenshot.mjs      # 重新生成 docs/screenshots/ 的 README 截�
 - [ ] 429（快速连点触发）→ 「请求太频繁」+「重试」
 - [ ] 以上每种情况卡片都不会卡在骨架
 
+## 设置页
+
+- [ ] 服务地址留空 → 保存后回到 `https://api.deepseek.com`
+- [ ] 填 `https://openrouter.ai/api/v1` → 保存时弹出该域名的权限询问；允许后「测试连接」有明确结果
+- [ ] 拒绝权限 → 提示「没有拿到该地址的访问权限」，原来的地址仍生效
+- [ ] 地址写错（如 `ftp://x`）→ 提示无效，不保存
+- [ ] 模型填 `openai/gpt-4o-mini` → 保存后重新打开仍在；DevTools 里请求体的 `model` 是这个值
+- [ ] 模型留空 → 保存后回到 `deepseek-flash`
+- [ ] 换第三方地址后，卡片请求发往该地址（DevTools Network 里看一眼）
+
 ## 外观与适配
 
 - [ ] 深色页面（fixture 第 7 节）→ 卡片与工具栏是深色，字看得清

@@ -1,6 +1,6 @@
 # Security policy
 
-Nudge holds a DeepSeek API key and reads the text you select, so security reports are welcome and taken
+Nudge holds an API key and reads the text you select, so security reports are welcome and taken
 seriously.
 
 ## Reporting a vulnerability
@@ -19,7 +19,8 @@ released is the goal, not a bounty.
 ## What is in scope
 
 - Leaking the stored API key to page scripts, logs, telemetry, or a third party.
-- Sending page content anywhere other than `api.deepseek.com`.
+- Sending page content anywhere other than the endpoint configured in settings (DeepSeek by default).
+- Requesting broader host access than the single origin the user saved.
 - A page being able to read the card's contents, forge requests, or control the toolbar without the user
   acting.
 - Injection: model output is rendered with `textContent`, never `innerHTML`; report any path that turns
@@ -28,7 +29,8 @@ released is the goal, not a bounty.
 
 ## What is out of scope
 
-- The DeepSeek API itself and its pricing, rate limits, or model behaviour — report those to DeepSeek.
+- The configured API provider itself and its pricing, rate limits, or model behaviour — report those to
+  that provider. Pointing Nudge at a provider sends page content there; that is the user's choice.
 - Prompt injection that only makes the model say something silly, with no effect beyond the card.
 - The extension needing broad `http`/`https` host permissions in order to offer a selection toolbar
   anywhere; that is a deliberate design choice, documented in the README.

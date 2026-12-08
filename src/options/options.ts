@@ -1,4 +1,10 @@
-import { getSettings, saveSettings, type ModelId } from "../shared/settings";
+import {
+  DEFAULT_BASE_URL,
+  getSettings,
+  normalizeModel,
+  parseBaseUrl,
+  saveSettings,
+} from "../shared/settings";
 
 const $ = <T extends HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -15,11 +21,11 @@ function status(text: string, kind: "" | "ok" | "err" = ""): void {
 function errorText(code: string | undefined): string {
   switch (code) {
     case "unauthorized":
-      return "Key 无效";
+      return "Key 或服务地址不对";
     case "rate_limit":
       return "请求太频繁";
     case "network":
-      return "连不上 DeepSeek";
+      return "连不上服务";
     case "no_key":
       return "还没填 Key";
     default:
@@ -27,26 +33,74 @@ function errorText(code: string | undefined): string {
   }
 }
 
+/**
+ * Any host other than DeepSeek lives in optional_host_permissions, so it has to
+ * be granted from this click. Called first in the handler to keep the user
+ * gesture; requesting an origin that is already granted resolves true at once.
+ */
+async function ensureHostAccess(baseUrl: string): Promise<boolean> {
+  const origin = new URL(baseUrl).origin;
+  if (origin === "https://api.deepseek.com") return true;
+  return chrome.permissions.request({ origins: [`${origin}/*`] });
+}
+
 async function init(): Promise<void> {
   const settings = await getSettings();
+  const baseInput = $<HTMLInputElement>("base");
   const keyInput = $<HTMLInputElement>("key");
-  const modelSelect = $<HTMLSelectElement>("model");
+  const modelInput = $<HTMLInputElement>("model");
+  baseInput.value = settings.baseUrl;
   keyInput.value = settings.apiKey;
-  modelSelect.value = settings.model;
+  modelInput.value = settings.model;
+
+  for (const preset of document.querySelectorAll<HTMLButtonElement>(".preset[data-base]")) {
+    preset.addEventListener("click", () => {
+      baseInput.value = preset.dataset.base ?? "";
+      baseInput.focus();
+    });
+  }
+
+  for (const preset of document.querySelectorAll<HTMLButtonElement>(".preset[data-model]")) {
+    preset.addEventListener("click", () => {
+      modelInput.value = preset.dataset.model ?? "";
+      modelInput.focus();
+    });
+  }
 
   $("toggle").addEventListener("click", () => {
     keyInput.type = keyInput.type === "password" ? "text" : "password";
     $("toggle").textContent = keyInput.type === "password" ? "显示" : "隐藏";
   });
 
+  /** Save what is on screen after checking the address and its permission. */
+  async function saveFromForm(): Promise<boolean> {
+    const raw = baseInput.value.trim();
+    const baseUrl = raw ? parseBaseUrl(raw) : DEFAULT_BASE_URL;
+    if (!baseUrl) {
+      status("服务地址无效，要 http(s) 地址", "err");
+      return false;
+    }
+    if (!(await ensureHostAccess(baseUrl))) {
+      status("没有拿到该地址的访问权限", "err");
+      return false;
+    }
+    await saveSettings({
+      apiKey: keyInput.value.trim(),
+      model: normalizeModel(modelInput.value),
+      baseUrl,
+    });
+    baseInput.value = baseUrl;
+    modelInput.value = normalizeModel(modelInput.value);
+    return true;
+  }
+
   $("save").addEventListener("click", async () => {
-    await saveSettings({ apiKey: keyInput.value.trim(), model: modelSelect.value as ModelId });
-    status("已保存", "ok");
+    if (await saveFromForm()) status("已保存", "ok");
   });
 
   $("test").addEventListener("click", async () => {
     // Test what is on screen, not what was last saved.
-    await saveSettings({ apiKey: keyInput.value.trim(), model: modelSelect.value as ModelId });
+    if (!(await saveFromForm())) return;
     status("测试中…");
     try {
       const res = (await chrome.runtime.sendMessage({ kind: "test_connection" })) as

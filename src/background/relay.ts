@@ -83,6 +83,7 @@ export function createRelay(deps: RelayDeps, options: RelayOptions = {}): Relay 
       const { finish } = await deps.stream({
         apiKey: settings.apiKey,
         model: settings.model,
+        baseUrl: settings.baseUrl,
         messages,
         maxTokens: maxTokensFor(chars),
         temperature,

@@ -15,7 +15,7 @@ function collect(): { sent: Response[]; send: (r: Response) => void } {
 describe("relay", () => {
   it("answers pong to ping", async () => {
     const relay = createRelay({
-      getSettings: async () => ({ apiKey: "k", model: "deepseek-flash" }),
+      getSettings: async () => ({ apiKey: "k", model: "deepseek-flash", baseUrl: "https://api.deepseek.com" }),
       stream: vi.fn(),
     });
     const { sent, send } = collect();
@@ -25,7 +25,7 @@ describe("relay", () => {
 
   it("errors with no_key when the key is empty", async () => {
     const relay = createRelay({
-      getSettings: async () => ({ apiKey: "", model: "deepseek-flash" }),
+      getSettings: async () => ({ apiKey: "", model: "deepseek-flash", baseUrl: "https://api.deepseek.com" }),
       stream: vi.fn(),
     });
     const { sent, send } = collect();
@@ -40,7 +40,7 @@ describe("relay", () => {
       return { finish: "stop" };
     });
     const relay = createRelay({
-      getSettings: async () => ({ apiKey: "k", model: "deepseek-flash" }),
+      getSettings: async () => ({ apiKey: "k", model: "deepseek-flash", baseUrl: "https://api.deepseek.com" }),
       stream,
     });
     const { sent, send } = collect();
@@ -59,7 +59,7 @@ describe("relay", () => {
   it("uses the tone for polish requests", async () => {
     const stream = vi.fn(async (_opts: StreamOptions) => ({ finish: "stop" }));
     const relay = createRelay({
-      getSettings: async () => ({ apiKey: "k", model: "deepseek-flash" }),
+      getSettings: async () => ({ apiKey: "k", model: "deepseek-flash", baseUrl: "https://api.deepseek.com" }),
       stream,
     });
     const { send } = collect();
@@ -72,7 +72,7 @@ describe("relay", () => {
   it("routes write requests through the writing prompt", async () => {
     const stream = vi.fn(async (_opts: StreamOptions) => ({ finish: "stop" }));
     const relay = createRelay({
-      getSettings: async () => ({ apiKey: "k", model: "deepseek-flash" }),
+      getSettings: async () => ({ apiKey: "k", model: "deepseek-flash", baseUrl: "https://api.deepseek.com" }),
       stream,
     });
     const { send } = collect();
@@ -99,7 +99,7 @@ describe("relay", () => {
   it("passes the write tone into the writing prompt", async () => {
     const stream = vi.fn(async (_opts: StreamOptions) => ({ finish: "stop" }));
     const relay = createRelay({
-      getSettings: async () => ({ apiKey: "k", model: "deepseek-flash" }),
+      getSettings: async () => ({ apiKey: "k", model: "deepseek-flash", baseUrl: "https://api.deepseek.com" }),
       stream,
     });
     const { send } = collect();
@@ -111,6 +111,21 @@ describe("relay", () => {
     expect(opts.messages.at(-1)!.content).toContain("更简洁");
   });
 
+  it("sends requests to the configured base URL", async () => {
+    const stream = vi.fn(async (_opts: StreamOptions) => ({ finish: "stop" }));
+    const relay = createRelay({
+      getSettings: async () => ({
+        apiKey: "k",
+        model: "deepseek-flash",
+        baseUrl: "https://openrouter.ai/api/v1",
+      }),
+      stream,
+    });
+    const { send } = collect();
+    await relay.handle({ id: "b", kind: "translate", text: "x", context: ctx }, send);
+    expect(stream.mock.calls[0]![0].baseUrl).toBe("https://openrouter.ai/api/v1");
+  });
+
   it("aborts the matching controller only", async () => {
     let seen: AbortSignal | undefined;
     const stream = vi.fn(async (opts: { signal: AbortSignal }) => {
@@ -119,7 +134,7 @@ describe("relay", () => {
       return {};
     });
     const relay = createRelay({
-      getSettings: async () => ({ apiKey: "k", model: "deepseek-flash" }),
+      getSettings: async () => ({ apiKey: "k", model: "deepseek-flash", baseUrl: "https://api.deepseek.com" }),
       stream,
     });
     const { send } = collect();
@@ -132,7 +147,7 @@ describe("relay", () => {
 
   it("reacts to an aborted stream quietly", async () => {
     const relay = createRelay({
-      getSettings: async () => ({ apiKey: "k", model: "deepseek-flash" }),
+      getSettings: async () => ({ apiKey: "k", model: "deepseek-flash", baseUrl: "https://api.deepseek.com" }),
       stream: vi.fn(async () => {
         throw Object.assign(new Error("aborted"), { code: "aborted" });
       }),
@@ -146,7 +161,7 @@ describe("relay", () => {
   it("errors with network when no first token arrives", async () => {
     const relay = createRelay(
       {
-        getSettings: async () => ({ apiKey: "k", model: "deepseek-flash" }),
+        getSettings: async () => ({ apiKey: "k", model: "deepseek-flash", baseUrl: "https://api.deepseek.com" }),
         stream: vi.fn(
           (opts: StreamOptions) =>
             new Promise<{ finish?: string }>((_resolve, reject) => {

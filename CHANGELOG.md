@@ -12,6 +12,14 @@ All notable changes to this project are documented here. The format follows
   vivid before generating, or tap a tone chip on the draft to rewrite it in place without retyping the
   note. Tapping the pressed tone again returns to the neutral voice.
 
+### Added
+
+- The API endpoint is now configurable, so any OpenAI-compatible provider can back the extension, not just
+  DeepSeek. The address field accepts a bare host, a trailing slash or a pasted `/chat/completions` URL, and
+  the model is a free-text field with the two DeepSeek ids as presets, so provider-specific names work too.
+  Other origins are requested one at a time when you save, so a default install still only talks to
+  `api.deepseek.com`.
+
 ### Changed
 
 - Cards no longer show the small hint line under the body (`结合本页上下文，不是逐字直译`, the polish

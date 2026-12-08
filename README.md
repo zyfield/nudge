@@ -6,8 +6,8 @@
 A browser extension that shows up only where you are reading. Select a paragraph on any page and a tiny
 toolbar appears next to it: **translate & explain**. In fields you can edit (input, textarea,
 contenteditable) it can also **polish & replace**, and with the caret resting in an editable area,
-**write for me** turns a rough Chinese note into text you can send. Powered by the DeepSeek API. Built for
-personal use.
+**write for me** turns a rough Chinese note into text you can send. Powered by the DeepSeek API, or by any
+OpenAI-compatible endpoint you point it at. Built for personal use.
 
 [中文说明](README.zh-CN.md)
 
@@ -27,7 +27,10 @@ Then in your browser:
 
 1. Open `edge://extensions` (`chrome://extensions` in Chrome).
 2. Turn on **Developer mode** → **Load unpacked** → select `dist/`.
-3. Click the Nudge toolbar icon to open the settings page, paste your DeepSeek API key, then press **Test connection**.
+3. Click the Nudge toolbar icon to open the settings page, paste your API key, and — if you are not using
+   DeepSeek — fill in the provider's base URL (e.g. `https://openrouter.ai/api/v1`) and the model id it
+   documents. Then press **Test connection**. The first save to another origin asks for access to that
+   domain only.
 
 > The build output lives in `dist/`. After changing code, run `npm run build` again and hit **Reload** on
 > the extensions page.
@@ -65,9 +68,9 @@ the same way.
 
 - The API key is stored only in `chrome.storage.local` on this machine. Content scripts cannot read it, and
   it never reaches a log.
-- Requests go to `api.deepseek.com` and nowhere else. Each one sends the selected text plus one or two
-  adjacent paragraphs (≤1500 characters). Write-for-me additionally sends the draft already in the field
-  (≤1500 characters) and the note you typed.
+- Requests go to the endpoint configured in settings — `api.deepseek.com` by default — and nowhere else.
+  Each one sends the selected text plus one or two adjacent paragraphs (≤1500 characters). Write-for-me
+  additionally sends the draft already in the field (≤1500 characters) and the note you typed.
 - No telemetry, no backend, no account.
 
 ## Development
@@ -99,6 +102,10 @@ Design notes live in [docs/design.md](docs/design.md) (Chinese). The manual acce
   (input / textarea / contenteditable).
 - Write-for-me sends the page title, recent headings, surrounding paragraphs and the draft in the field;
   a Jira issue body that sits far away from the comment box may not be captured.
+- The model field is free text. The two DeepSeek ids are only presets; paste whatever id your provider
+  documents (`openai/gpt-4o-mini`, `deepseek-chat`, ...). A wrong id comes back as a provider error.
+- DeepSeek-only request options (turning off thinking) are sent only to `api.deepseek.com`; other providers
+  get a plain OpenAI-compatible body.
 - In rich text editors (Gmail, Jira) insertion prefers the browser's editing commands; a rare editor may
   overwrite the inserted text when it re-renders.
 - Markdown is not parsed; model output is rendered as plain text.
