@@ -191,6 +191,35 @@ describe("insertAtRange", () => {
     expect(exec).toHaveBeenCalledWith("undo");
   });
 
+  it("does not insert twice when the editor applies the command after it returns", async () => {
+    // Lexical — Figma's comment box — answers true and edits the DOM on its own
+    // schedule. A fallback insertion then would land the text twice.
+    document.body.innerHTML = '<div contenteditable="true"></div>';
+    const div = document.querySelector("div")!;
+    div.focus();
+    const range = document.createRange();
+    range.selectNodeContents(div);
+    range.collapse(true);
+
+    const exec = vi.fn((_command: string, _show: boolean, text?: string) => {
+      if (text) {
+        setTimeout(() => {
+          div.textContent = `${div.textContent ?? ""}${text}`;
+        }, 10);
+      }
+      return true;
+    });
+    Object.defineProperty(document, "execCommand", { value: exec, configurable: true });
+
+    const handle = insertAtRange(range, "Draft");
+    expect(handle).not.toBeNull();
+    expect(exec).toHaveBeenCalledOnce();
+    expect(div.textContent).toBe("");
+
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    expect(div.textContent).toBe("Draft");
+  });
+
   it("refuses a range whose node has been removed", () => {
     document.body.innerHTML = "<p>Hello</p>";
     const p = document.querySelector("p")!;

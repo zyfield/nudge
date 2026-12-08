@@ -129,14 +129,18 @@ export function insertAtRange(range: Range, text: string): UndoHandle | null {
     if (selection) {
       selection.removeAllRanges();
       selection.addRange(saved);
-      const before = editable.textContent ?? "";
       let ok = false;
       try {
         ok = document.execCommand("insertText", false, text);
       } catch {
         ok = false;
       }
-      if (ok && (editable.textContent ?? "") !== before) {
+      // The command's own answer decides. A model-driven editor (Lexical, which
+      // Figma's comment box runs on) accepts the command, returns true and
+      // applies the edit after the call returns, so "the DOM has not changed
+      // yet" does not mean it failed — and inserting a text node then would
+      // land the text twice.
+      if (ok) {
         return {
           rect,
           undo() {

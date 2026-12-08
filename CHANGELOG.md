@@ -35,6 +35,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Insert into a rich editor no longer lands twice. `document.execCommand("insertText")` reports success
+  before a model-driven editor has touched the DOM — Figma's comment box (Lexical) does exactly that — and
+  the fallback that ran because the text had not appeared yet added a second copy. The command's return
+  value now decides; the text-node fallback only runs when it says the command was not available.
 - The card no longer disappears when the page moves focus into a hidden input. Figma keeps keyboard
   shortcuts alive with a `readonly`, 1px, off-screen `input.focus-target` and pulls focus there on any
   click outside its comment box, so pressing 「生成」 in the card used to look like a new selection with no

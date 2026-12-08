@@ -107,7 +107,8 @@ Design notes live in [docs/design.md](docs/design.md) (Chinese). The manual acce
 - DeepSeek-only request options (turning off thinking) are sent only to `api.deepseek.com`; other providers
   get a plain OpenAI-compatible body.
 - In rich text editors (Gmail, Jira) insertion prefers the browser's editing commands; a rare editor may
-  overwrite the inserted text when it re-renders.
+  overwrite the inserted text when it re-renders. Editors that keep their own history — Figma's comment box
+  does — also ignore the undo the chip asks for, so there the text stays after 「撤回」.
 - Markdown is not parsed; model output is rendered as plain text.
 - A card keeps the last 8 turns of follow-up conversation.
 

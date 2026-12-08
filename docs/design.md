@@ -411,10 +411,14 @@ user message 带：页面标题 / 所在小节 / 正文语言 / 前后段 / 输�
   `control.value`，被页面改写就返回 `null`，由调用方提示「没能插入 / 没能替换」并保留卡片，绝不
   假报成功。
 - contenteditable：把原 Range 放回页面，优先 `document.execCommand("insertText")`；
-  有选区时它会替换选中内容，无选区时插入光标处。命令不可用时，有选区走 `replaceSelection`，
+  有选区时它会替换选中内容，无选区时插入光标处。**只看命令的返回值**：模型驱动的编辑器会接住这条
+  命令、返回 `true`，然后在自己的调度里改 DOM（Figma 评论框用的 Lexical 就是这样，命令返回时
+  `textContent` 还没变）。若拿「DOM 此刻没变」当失败再去插一次文本节点，文字就会落两遍。
+  命令返回 `false`（不支持 / 没有可编辑目标）时才兜底：有选区走 `replaceSelection`，
   无选区用 DOM text node 插入并派发 `input`。
 - contenteditable 的撤回优先走编辑器自己的 `undo` 栈；DOM 兜底路径只移除自己插入的文本节点 /
-  恢复自己的 span。
+  恢复自己的 span。编辑器自己接管撤销时（Lexical）`document.execCommand("undo")` 可能无效，
+  这与既有「编辑器拥有撤销栈」的降级一致。
 - 插入 / 替换后显示 `已插入` / `已替换  撤回` 胶囊，30 秒或点页面任意处、开始输入时失效。
 
 ### 7.6 错误与取消
