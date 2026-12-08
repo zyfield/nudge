@@ -6,14 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-08
+
 ### Added
 
 - Write for me can be steered the way polish can: pick more formal, more casual, more concise or more
   vivid before generating, or tap a tone chip on the draft to rewrite it in place without retyping the
   note. Tapping the pressed tone again returns to the neutral voice.
-
-### Added
-
 - The API endpoint is now configurable, so any OpenAI-compatible provider can back the extension, not just
   DeepSeek. The address field accepts a bare host, a trailing slash or a pasted `/chat/completions` URL, and
   the model is a free-text field with the two DeepSeek ids as presets, so provider-specific names work too.
@@ -72,5 +71,6 @@ First public release.
 - API key stored locally in `chrome.storage.local`, with a connection test on the options page.
 - Read-only pages fall back to translate only; password fields are never touched.
 
-[Unreleased]: https://github.com/zyfield/nudge/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/zyfield/nudge/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/zyfield/nudge/releases/tag/v0.2.0
 [0.1.0]: https://github.com/zyfield/nudge/releases/tag/v0.1.0
