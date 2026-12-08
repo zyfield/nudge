@@ -269,6 +269,13 @@ type Response =
 - 矩形：`range.getBoundingClientRect()` 取并集；工具栏用 `position: fixed` 定位在视口坐标，
   下方空间 < 工具栏高 + 16 时翻到选区上方。
 - 滚动：页面滚动与控件内部滚动都重算；选区失效（节点被移除、控件被移除）时收起卡片。
+- `focusin` 只有落到**用户能看见的可编辑处**才重新取选区（`isEditingTarget`：可编辑 + 可见 + 非
+  readonly / disabled）。站点常把焦点搬到隐藏的兜底输入框来保住快捷键——Figma 的
+  `input.focus-target` 是 `opacity: 0`、1px 宽、停靠在视口上方的 `readonly` input——把它当成选区
+  会让工具栏错位，还会把已经打开的卡片关掉。
+- 反过来也要防：卡片开着时焦点在卡片里，页面本来就没有选区。这时找不到选区只收起工具栏、**不关
+  卡片**；只有卡片对应的那段文字真的从页面里消失（锚点节点被移除）才关。点页面任意处、Esc、在
+  页面里打字、选区换成另一段文字，仍旧立即关闭。
 - 缩放/高 DPI：全部用 CSS 像素与 `getBoundingClientRect`，不碰 `devicePixelRatio`。
 
 ### 7.2 上下文提取

@@ -35,6 +35,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- The card no longer disappears when the page moves focus into a hidden input. Figma keeps keyboard
+  shortcuts alive with a `readonly`, 1px, off-screen `input.focus-target` and pulls focus there on any
+  click outside its comment box, so pressing 「生成」 in the card used to look like a new selection with no
+  text, which closed the card and aborted the request. Only a visible, writable field now counts as a
+  caret, and a refresh that finds no page selection keeps an open card as long as the text it was opened
+  for is still there.
 - Write for me takes the output language from the text around the caret instead of `html[lang]`. A localized
   site keeps the interface language there — Azure DevOps serves a `zh-CN` document around English pull
   request text — so a Chinese note on an English page came back as Chinese. The selection, the field's own

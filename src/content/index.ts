@@ -6,6 +6,7 @@ import { Toast } from "./ui/toast";
 import {
   captureSelection,
   closestEditable,
+  isEditingTarget,
   selectionRect,
   type SelectionInfo,
 } from "./selection";
@@ -81,6 +82,11 @@ function refresh(): void {
   const selection = captureSelection(overlay.root);
   if (!selection) {
     toolbar.hide();
+    // Focus sitting in the card means the page has no caret to show, which is
+    // not a reason to throw the card away: keep it while the text it was
+    // opened for is still in the page. A click on the page closes it through
+    // pointerdown, and a new selection replaces it below.
+    if (card.isOpen && anchorAlive(current)) return;
     closeCard(true);
     current = null;
     return;
@@ -91,6 +97,13 @@ function refresh(): void {
   current = selection;
   themeNow();
   toolbar.show(selection.rect, capsFor(selection));
+}
+
+/** The text a card was opened for is still in the document. */
+function anchorAlive(info: SelectionInfo | null): boolean {
+  if (!info) return false;
+  if (info.control) return info.control.control.isConnected;
+  return !!info.range && info.range.startContainer.isConnected;
 }
 
 function ensuredPort(): chrome.runtime.Port {
@@ -459,7 +472,10 @@ document.addEventListener("mouseup", (event) => {
 });
 document.addEventListener("focusin", (event) => {
   if (insideOverlay(event)) return;
-  if (event.target instanceof Node && closestEditable(event.target)) scheduleRefresh();
+  // Only a field the user could type in is worth a caret toolbar: apps move
+  // focus to hidden sinks (Figma's `input.focus-target`) to keep shortcuts
+  // alive, and treating that as a selection would close the open card.
+  if (event.target instanceof Node && isEditingTarget(event.target)) scheduleRefresh();
 });
 document.addEventListener("keyup", (event) => {
   if (insideOverlay(event)) return;

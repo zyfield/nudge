@@ -45,6 +45,35 @@ export function closestEditable(node: Node | null): HTMLElement | null {
   return editableAncestor(node);
 }
 
+/**
+ * Whether the user can see the element at all. Apps park a 1×1 input above the
+ * viewport (Figma's `input.focus-target`) to keep keyboard shortcuts alive; a
+ * caret there is nothing anyone selected.
+ */
+function isRendered(el: HTMLElement): boolean {
+  const check = (el as HTMLElement & { checkVisibility?: (options?: object) => boolean }).checkVisibility;
+  if (typeof check === "function" && !check.call(el, { opacityProperty: true, visibilityProperty: true })) {
+    return false;
+  }
+  const rect = el.getBoundingClientRect();
+  if (rect.width === 0 && rect.height === 0) return false;
+  return rect.bottom > 0 && rect.top < window.innerHeight;
+}
+
+/**
+ * A focused element the user could be typing in right now: an editable that is
+ * visible and not a read-only or disabled control. Focus moving to a hidden
+ * focus sink says nothing about what the user is doing.
+ */
+export function isEditingTarget(node: Node | null): boolean {
+  const root = editableAncestor(node);
+  if (!root) return false;
+  if (root instanceof HTMLInputElement || root instanceof HTMLTextAreaElement) {
+    if (root.disabled || root.readOnly) return false;
+  }
+  return isRendered(root);
+}
+
 function activeTextControl(): HTMLInputElement | HTMLTextAreaElement | null {
   const active = document.activeElement;
   if (active instanceof HTMLTextAreaElement) return active;
@@ -166,6 +195,8 @@ export function captureSelection(root: ShadowRoot): SelectionInfo | null {
     if (root.host.contains(control)) return null;
     // Never ship a password selection to the model.
     if (control instanceof HTMLInputElement && control.type === "password") return null;
+    // A focused focus sink is not a field the user is looking at.
+    if (!isRendered(control)) return null;
     const range = controlRange(control);
     if (!range) return null;
     const collapsed = range.start === range.end;

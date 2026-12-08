@@ -1,5 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { captureSelection, closestEditable, isEditable, isSelectable } from "../src/content/selection";
+import {
+  captureSelection,
+  closestEditable,
+  isEditable,
+  isEditingTarget,
+  isSelectable,
+} from "../src/content/selection";
 
 const shadow = (): ShadowRoot => document.createElement("div").attachShadow({ mode: "open" });
 
@@ -212,5 +218,54 @@ describe("captureSelection", () => {
     range.selectNodeContents(p);
     window.getSelection()!.addRange(range);
     expect(captureSelection(root)).toBeNull();
+  });
+
+  it("does not capture a caret in an invisible focus sink", () => {
+    // Figma parks a 1×1 input above the viewport to keep shortcuts alive. It is
+    // writable, so only the visibility rule keeps it out of the selection.
+    document.body.innerHTML = '<input class="focus-target" tabindex="-1">';
+    const input = document.querySelector("input")!;
+    input.getBoundingClientRect = () => box(0, -200, 1, 16);
+    input.focus();
+    input.setSelectionRange(0, 0);
+    expect(captureSelection(shadow())).toBeNull();
+  });
+});
+
+describe("isEditingTarget", () => {
+  it("accepts a visible editable field", () => {
+    document.body.innerHTML = "<textarea></textarea>";
+    const area = document.querySelector("textarea")!;
+    area.getBoundingClientRect = () => box();
+    expect(isEditingTarget(area)).toBe(true);
+  });
+
+  it("accepts a visible contenteditable", () => {
+    document.body.innerHTML = '<div contenteditable="true">x</div>';
+    const div = document.querySelector("div")!;
+    div.getBoundingClientRect = () => box();
+    expect(isEditingTarget(div)).toBe(true);
+  });
+
+  it("rejects a focus sink parked above the viewport", () => {
+    document.body.innerHTML = '<input class="focus-target" readonly tabindex="-1">';
+    const input = document.querySelector("input")!;
+    input.getBoundingClientRect = () => box(0, -200, 1, 16);
+    expect(isEditingTarget(input)).toBe(false);
+  });
+
+  it("rejects readonly and disabled fields", () => {
+    document.body.innerHTML = "<textarea readonly></textarea><input disabled>";
+    const area = document.querySelector("textarea")!;
+    const input = document.querySelector("input")!;
+    area.getBoundingClientRect = () => box();
+    input.getBoundingClientRect = () => box();
+    expect(isEditingTarget(area)).toBe(false);
+    expect(isEditingTarget(input)).toBe(false);
+  });
+
+  it("rejects ordinary page text", () => {
+    document.body.innerHTML = "<p>text</p>";
+    expect(isEditingTarget(document.querySelector("p")!.firstChild)).toBe(false);
   });
 });
