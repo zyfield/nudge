@@ -172,6 +172,34 @@ export function controlSelectionRect(
 }
 
 /** The viewport rect of a collapsed caret, falling back to its editable element. */
+/** One line's height for the element, with a fallback when it computes to `normal`. */
+function lineHeightOf(style: CSSStyleDeclaration): number {
+  const line = Number.parseFloat(style.lineHeight);
+  if (Number.isFinite(line) && line > 0) return line;
+  const font = Number.parseFloat(style.fontSize);
+  return Number.isFinite(font) && font > 0 ? font * 1.4 : 20;
+}
+
+/**
+ * A caret-sized rect at the start of a block: where the caret is in a block that
+ * has no line box to measure (an empty editor, or a caret parked between child
+ * elements). The padding belongs to the caret's home; the block's whole height
+ * does not — a compose box is hundreds of pixels tall.
+ */
+function blockStartRect(block: Element, box: DOMRect): DOMRect {
+  const style = getComputedStyle(block);
+  const px = (value: string): number => Number.parseFloat(value) || 0;
+  const line = lineHeightOf(style);
+  const inner = Math.max(0, box.height - px(style.paddingTop) - px(style.paddingBottom));
+  return new DOMRect(
+    box.left + px(style.paddingLeft),
+    box.top + px(style.paddingTop),
+    0,
+    inner > 0 ? Math.min(inner, line) : line,
+  );
+}
+
+/** The viewport rect of a collapsed caret, falling back to the line it sits on. */
 function caretRect(range: Range): DOMRect | null {
   const direct = range.getBoundingClientRect();
   if (direct.width > 0 || direct.height > 0) return direct;
@@ -179,10 +207,28 @@ function caretRect(range: Range): DOMRect | null {
   const first = typeof range.getClientRects === "function" ? range.getClientRects()[0] : undefined;
   if (first && (first.width > 0 || first.height > 0)) return first;
 
+  // A caret resting between element children has no line box of its own:
+  // RoosterJS (Alibaba Mail, Azure DevOps) parks an empty block's caret at
+  // (div, 0). Anchor on that block at its start — a caret-sized rect — rather
+  // than on the whole editable, whose bottom edge can be a screen away.
   const root = closestEditable(range.startContainer);
+  let block: Element | null = null;
+  if (range.startContainer.nodeType === Node.ELEMENT_NODE) {
+    const el = range.startContainer as Element;
+    block = el;
+    if (el === root) {
+      const kid = el.childNodes[range.startOffset] ?? el.childNodes[range.startOffset - 1];
+      if (kid && kid.nodeType === Node.ELEMENT_NODE) block = kid as Element;
+    }
+  } else {
+    block = range.startContainer.parentElement;
+  }
+  const box = block?.getBoundingClientRect();
+  if (block && box && (box.width > 0 || box.height > 0)) return blockStartRect(block, box);
+
   if (root) {
-    const box = root.getBoundingClientRect();
-    return box.width === 0 && box.height === 0 ? null : box;
+    const rootBox = root.getBoundingClientRect();
+    return rootBox.width === 0 && rootBox.height === 0 ? null : rootBox;
   }
   return null;
 }

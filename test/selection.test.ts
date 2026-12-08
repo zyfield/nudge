@@ -190,6 +190,70 @@ describe("captureSelection", () => {
     expect(captureSelection(shadow())).toBeNull();
   });
 
+  it("anchors an element-anchored caret at the block's start, one line tall", () => {
+    // RoosterJS (Alibaba Mail's compose box) parks an empty block's caret at
+    // (div, 0), which has no line box; falling back to the editable's box put
+    // the toolbar under the bottom edge of a full-page editor.
+    document.body.innerHTML = '<div contenteditable="true"><div id="line"><br></div></div>';
+    const editor = document.querySelector("div[contenteditable]")!;
+    const line = document.getElementById("line")!;
+    editor.getBoundingClientRect = () => box(0, 300, 900, 400);
+    line.getBoundingClientRect = () => box(24, 320, 860, 23);
+    line.style.lineHeight = "23px";
+
+    const range = document.createRange();
+    range.setStart(line, 0);
+    range.collapse(true);
+    window.getSelection()!.removeAllRanges();
+    window.getSelection()!.addRange(range);
+
+    const info = captureSelection(shadow());
+    expect(info?.collapsed).toBe(true);
+    expect(info?.rect.left).toBe(24);
+    expect(info?.rect.top).toBe(320);
+    expect(info?.rect.width).toBe(0);
+    expect(info?.rect.height).toBe(23);
+  });
+
+  it("puts an empty editor's caret at its content start, not its bottom edge", () => {
+    document.body.innerHTML = '<div contenteditable="true" id="editor"></div>';
+    const editor = document.getElementById("editor")!;
+    editor.getBoundingClientRect = () => box(0, 329, 1095, 254);
+    editor.style.paddingTop = "16px";
+    editor.style.paddingLeft = "24px";
+    editor.style.lineHeight = "23px";
+
+    const range = document.createRange();
+    range.selectNodeContents(editor);
+    range.collapse(true);
+    window.getSelection()!.removeAllRanges();
+    window.getSelection()!.addRange(range);
+
+    const info = captureSelection(shadow());
+    expect(info?.rect.left).toBe(24);
+    expect(info?.rect.top).toBe(345);
+    expect(info?.rect.height).toBe(23);
+  });
+
+  it("descends from the editor root to the block at the caret", () => {
+    document.body.innerHTML = '<div contenteditable="true"><div id="line"><br></div></div>';
+    const editor = document.querySelector("div[contenteditable]")!;
+    const line = document.getElementById("line")!;
+    editor.getBoundingClientRect = () => box(0, 300, 900, 400);
+    line.getBoundingClientRect = () => box(24, 320, 860, 23);
+    line.style.lineHeight = "23px";
+
+    const range = document.createRange();
+    range.setStart(editor, 0);
+    range.collapse(true);
+    window.getSelection()!.removeAllRanges();
+    window.getSelection()!.addRange(range);
+
+    const info = captureSelection(shadow());
+    expect(info?.rect.top).toBe(320);
+    expect(info?.rect.height).toBe(23);
+  });
+
   it("does not capture a collapsed caret on a read-only page", () => {
     document.body.innerHTML = "<p>Hello world</p>";
     const range = document.createRange();

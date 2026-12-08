@@ -34,6 +34,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- The caret toolbar stays on the caret's line in editors that keep an empty block's caret between elements.
+  Alibaba Mail's compose box (RoosterJS) parks it at `(div, 0)`, which has no line box of its own, and the
+  fallback anchored on the whole editable — the toolbar ended up at the bottom centre of the compose area,
+  a screen away from the caret. It now anchors on the block the caret sits in, at that block's start.
 - Insert into a rich editor no longer lands twice. `document.execCommand("insertText")` reports success
   before a model-driven editor has touched the DOM — Figma's comment box (Lexical) does exactly that — and
   the fallback that ran because the text had not appeared yet added a second copy. The command's return
