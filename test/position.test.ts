@@ -40,14 +40,14 @@ describe("toolbarPlacement", () => {
     expect(p.x).toBeGreaterThanOrEqual(8);
   });
 
-  it("prefers above for a caret so it does not cover the next line", () => {
-    const p = toolbarPlacement(rect(100, 100, 0, 20), 1200, 800, 36, true);
-    expect(p).toEqual({ x: 82, y: 56, side: "above" });
+  it("sits under a caret line, like a selection", () => {
+    const p = toolbarPlacement(rect(100, 100, 0, 20), 1200, 800, 36);
+    expect(p).toEqual({ x: 82, y: 128, side: "below" });
   });
 
-  it("falls back below for a caret at the top edge", () => {
-    const p = toolbarPlacement(rect(100, 10, 0, 20), 1200, 800, 36, true);
-    expect(p.side).toBe("below");
+  it("flips above a caret line at the bottom edge", () => {
+    const p = toolbarPlacement(rect(100, 740, 0, 20), 1200, 800, 36);
+    expect(p).toEqual({ x: 82, y: 696, side: "above" });
   });
 });
 

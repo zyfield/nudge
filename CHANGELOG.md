@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- The caret toolbar (「帮我写」 with no text selected) now sits just under the caret line instead of above it,
+  so it stays next to the spot the user is writing in. It still flips above when the line is near the bottom
+  of the viewport.
 - Building from source now requires Node 26.13 or newer. This is a tooling floor, not a runtime one:
   vitest 5 and jsdom 31 dropped older releases. The extension itself still has no runtime dependencies.
 - Development dependencies moved to TypeScript 7, vitest 5, jsdom 31 and `@types/node` 26. The shipped

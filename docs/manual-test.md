@@ -31,7 +31,7 @@ node tools/screenshot.mjs      # 重新生成 docs/screenshots/ 的 README 截�
 
 - [ ] 文章页划词两个字以上 → 工具栏出现在选区下方 8px，约 100ms 内；**只有一个翻译按钮**
 - [ ] 在输入框 / textarea / contenteditable 里划词 → 工具栏出现，**翻译 + 润色 + 帮我写三个按钮**
-- [ ] 在输入框 / textarea / contenteditable 里只放光标（不选字）→ 工具栏只出现「帮我写」，在光标行上方
+- [ ] 在输入框 / textarea / contenteditable 里只放光标（不选字）→ 工具栏只出现「帮我写」，在光标行下方
 - [ ] 只读页面只放光标 → 不出现工具栏
 - [ ] 在输入框里打字 → 工具栏先收起；停 0.7 秒左右再出现
 - [ ] 选区在页面底部 → 工具栏翻到选区上方

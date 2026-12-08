@@ -97,16 +97,9 @@ export class Toolbar {
       (this.polishBtn.hidden ? 0 : 1) +
       (this.writeBtn.hidden ? 0 : 1);
     this.width = this.el.offsetWidth || Math.max(1, visible) * 32 + 4;
-    // A caret has no selection to sit under; above the line keeps the toolbar
-    // from covering the text the user is about to type.
-    const preferAbove = caps.editable && !caps.hasSelection;
-    const placement = toolbarPlacement(
-      rect,
-      window.innerWidth,
-      window.innerHeight,
-      this.width,
-      preferAbove,
-    );
+    // Below the anchor line, caret or selection alike; near the bottom of the
+    // viewport placement flips above it instead.
+    const placement = toolbarPlacement(rect, window.innerWidth, window.innerHeight, this.width);
     this.placement = placement;
     this.el.style.left = `${placement.x}px`;
     this.el.style.top = `${placement.y}px`;

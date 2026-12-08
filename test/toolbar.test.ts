@@ -70,6 +70,12 @@ describe("Toolbar", () => {
     expect(write!.hidden).toBe(false);
   });
 
+  it("puts the caret toolbar under the caret line", () => {
+    const toolbar = make();
+    toolbar.show(rect, { editable: true, hasSelection: false, canPolish: false });
+    expect(toolbar.anchor).toEqual({ x: 182, y: 128, w: 36, h: 36 });
+  });
+
   it("disables polish when the editable selection is too long", () => {
     const toolbar = make();
     toolbar.show(rect, { editable: true, hasSelection: true, canPolish: false });
