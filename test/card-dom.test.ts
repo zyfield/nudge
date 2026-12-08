@@ -202,6 +202,13 @@ describe("Card write mode", () => {
     card.finish("stop");
     expect(button(card, "替换")).toBeTruthy();
     expect(button(card, "插入")).toBeUndefined();
-    expect(card.el.textContent).toContain("再替换");
+  });
+
+  it("has no hint line under any mode", () => {
+    const { card } = makeCard();
+    for (const mode of ["translate", "polish", "write"] as const) {
+      card.open(mode, "quote", rect, anchor);
+      expect(card.el.querySelector(".hint")).toBeNull();
+    }
   });
 });

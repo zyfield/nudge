@@ -14,6 +14,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- Cards no longer show the small hint line under the body (`结合本页上下文，不是逐字直译`, the polish
+  reminder and the write reminders). The streaming skeleton, the disabled action button and the error box
+  carry the state instead.
 - The caret toolbar (「帮我写」 with no text selected) now sits just under the caret line instead of above it,
   so it stays next to the spot the user is writing in. It still flips above when the line is near the bottom
   of the viewport.

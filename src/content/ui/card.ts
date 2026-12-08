@@ -27,7 +27,6 @@ export class Card {
   private readonly quoteEl: HTMLDivElement;
   private body: HTMLDivElement;
   private foot: HTMLDivElement;
-  private hint: HTMLDivElement;
 
   private mode: CardMode = "translate";
   private splitter = new SectionSplitter();
@@ -67,10 +66,9 @@ export class Card {
     this.head.append(mark, this.quoteEl);
 
     this.body = el("div", "card-bd");
-    this.hint = el("div", "hint");
     this.foot = el("div", "card-ft");
 
-    this.el.append(this.head, this.body, this.hint, this.foot);
+    this.el.append(this.head, this.body, this.foot);
   }
 
   get isOpen(): boolean {
@@ -134,8 +132,6 @@ export class Card {
   }
 
   private buildTranslate(): void {
-    this.hint.textContent = "结合本页上下文，不是逐字直译";
-
     this.transEl = el("div", "trans");
     this.explEl = el("div", "expl");
     const transBlock = el("div", "block");
@@ -160,7 +156,6 @@ export class Card {
   }
 
   private buildPolish(): void {
-    this.hint.textContent = "只改措辞，不改意思；替换前先看对照";
     // The 原文 block already shows the selection, so the header carries the
     // action name instead of repeating it.
     this.quoteEl.textContent = "润色并替换";
@@ -192,9 +187,6 @@ export class Card {
 
   private buildWrite(quote: string): void {
     this.quoteEl.textContent = quote ? "帮我写 · 替换选中的文字" : "帮我写";
-    this.hint.textContent = quote
-      ? "默认填入选中的文字，可改；只会替换这一段"
-      : "结合本页上下文；生成后先检查，再插入";
     const label = el("div", "label", "想写什么");
     const area = el("textarea", "write-input");
     area.rows = 4;
@@ -276,7 +268,6 @@ export class Card {
     this.writeOut.append(skeleton);
     this.writeSkeleton = skeleton;
 
-    this.hint.textContent = "正在结合页面上下文生成…";
     this.foot.replaceChildren();
     this.insertBtn = el("button", "btn primary", this.writeHasSelection ? "替换" : "插入");
     this.insertBtn.type = "button";
@@ -389,9 +380,6 @@ export class Card {
         return;
       }
       if (this.insertBtn) this.insertBtn.disabled = finishReason !== "stop";
-      const action = this.writeHasSelection ? "替换" : "插入";
-      this.hint.textContent =
-        finishReason === "stop" ? `检查一下，再${action}` : `输出被截断，不能${action}`;
       this.scheduleReposition();
       return;
     }

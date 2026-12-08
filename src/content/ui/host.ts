@@ -63,7 +63,6 @@ const CSS = `
 .label { font-size: 10.5px; letter-spacing: 1.1px; color: var(--faint); margin-bottom: 5px; }
 .trans { font-size: 15px; line-height: 1.72; white-space: pre-wrap; }
 .expl { font-size: 13.5px; line-height: 1.72; color: var(--muted); white-space: pre-wrap; }
-.hint { font-size: 10.5px; color: var(--faint); padding: 0 16px 10px; flex: 0 0 auto; }
 .card-ft { display: flex; align-items: center; gap: 8px; padding: 10px 12px 12px; border-top: 1px solid var(--hair); flex: 0 0 auto; }
 .input {
   flex: 1; height: 34px; background: var(--hover); border: 1px solid transparent; border-radius: 8px;
