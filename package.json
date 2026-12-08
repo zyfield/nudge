@@ -1,6 +1,6 @@
 {
   "name": "nudge",
-  "version": "0.2.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Browser extension: select text to translate and explain, polish or write inside editable fields. Powered by the DeepSeek API.",
   "type": "module",

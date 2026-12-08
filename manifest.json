@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Nudge",
-  "version": "0.2.0",
+  "version": "0.1.1",
   "description": "划词翻译解释，润色或帮我写后写回页面。",
   "homepage_url": "https://github.com/zyfield/nudge",
   "minimum_chrome_version": "120",
