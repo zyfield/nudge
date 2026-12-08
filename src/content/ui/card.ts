@@ -14,7 +14,8 @@ export type CardHandlers = {
   onReplace(): void;
   onRetry(): void;
   onOpenOptions(): void;
-  onWriteSubmit(gist: string): void;
+  onWriteSubmit(gist: string, tone: Tone | null): void;
+  onWriteTone(tone: Tone | null): void;
   onInsertWrite(): void;
 };
 
@@ -52,6 +53,7 @@ export class Card {
   private writeSkeleton: HTMLElement | null = null;
   private insertBtn: HTMLButtonElement | null = null;
   private writeHasSelection = false;
+  private writeTone: Tone | null = null;
 
   constructor(private readonly handlers: CardHandlers) {
     this.el = el("div", "card");
@@ -95,6 +97,7 @@ export class Card {
     this.writeSkeleton = null;
     this.insertBtn = null;
     this.writeHasSelection = false;
+    this.writeTone = null;
 
     this.quoteEl.textContent = quote;
     this.body.replaceChildren();
@@ -176,17 +179,7 @@ export class Card {
     // The original text is the quote itself; keep only two lines of it here.
     orig.textContent = this.quoteEl.textContent ?? "";
 
-    const chips = el("div", "chips");
-    chips.append(el("div", "label", "语气"));
-    for (const tone of TONES) {
-      const chip = el("button", "chip", TONE_LABEL[tone]);
-      chip.type = "button";
-      chip.setAttribute("aria-pressed", "false");
-      chip.addEventListener("click", () => this.handlers.onTone(tone));
-      this.toneButtons.set(tone, chip);
-      chips.append(chip);
-    }
-    this.body.append(chips);
+    this.body.append(this.toneRow((tone) => this.handlers.onTone(tone)));
 
     this.replaceBtn = el("button", "btn primary", "替换");
     this.replaceBtn.type = "button";
@@ -228,26 +221,55 @@ export class Card {
     cancel.type = "button";
     cancel.addEventListener("click", () => this.handlers.onClose());
 
-    this.body.append(label, area);
+    this.body.append(label, area, this.toneRow((tone) => this.pickWriteTone(tone, false)));
     this.foot.append(generate, cancel);
+  }
+
+  /** The tone row shared by polish and write; the caller owns what a pick means. */
+  private toneRow(pick: (tone: Tone) => void): HTMLDivElement {
+    const chips = el("div", "chips");
+    chips.append(el("div", "label", "语气"));
+    for (const tone of TONES) {
+      const chip = el("button", "chip", TONE_LABEL[tone]);
+      chip.type = "button";
+      chip.setAttribute("aria-pressed", "false");
+      chip.addEventListener("click", () => pick(tone));
+      this.toneButtons.set(tone, chip);
+      chips.append(chip);
+    }
+    return chips;
+  }
+
+  /**
+   * Write starts neutral, so a pick toggles: tapping the pressed tone clears it.
+   * On the draft a pick rewrites it in place; on the form it just remembers the
+   * choice for the next generation.
+   */
+  private pickWriteTone(tone: Tone, regenerate: boolean): void {
+    this.writeTone = this.writeTone === tone ? null : tone;
+    this.setTone(this.writeTone);
+    if (regenerate) this.handlers.onWriteTone(this.writeTone);
   }
 
   private submitWrite(): void {
     const gist = this.writeInput?.value.trim() ?? "";
     if (!gist || this.streaming) return;
-    this.handlers.onWriteSubmit(gist);
+    this.handlers.onWriteSubmit(gist, this.writeTone);
   }
 
   /** Replace the gist form with the streaming draft. */
-  startWriteAnswer(_gist: string): void {
+  startWriteAnswer(gist: string, tone: Tone | null = null): void {
     this.writeText = "";
+    this.writeTone = tone;
     this.writeSkeleton = null;
     this.body.replaceChildren();
+    this.toneButtons.clear();
 
     this.writeOut = el("div", "trans");
     const block = el("div", "block");
     block.append(el("div", "label", "草稿"), this.writeOut);
-    this.body.append(block);
+    this.body.append(block, this.toneRow((next) => this.pickWriteTone(next, true)));
+    this.setTone(this.writeTone);
 
     const skeleton = el("div", "skeleton");
     skeleton.append(el("i"), el("i"), el("i"));
@@ -483,6 +505,7 @@ export class Card {
     this.writeSkeleton = null;
     this.insertBtn = null;
     this.writeHasSelection = false;
+    this.writeTone = null;
   }
 
   reposition(rect: DOMRect, toolbar: Anchor): void {

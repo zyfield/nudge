@@ -51,7 +51,9 @@ the same way.
   and whatever is already in the field to write in the page's language (English page → English, Chinese
   page → Chinese, a Chinese note on an English page is translated to English). Review the **draft**, then
   **Replace** swaps it for the selected text, or **Insert** puts it at the caret if nothing was selected.
-  Undo works the same way.
+  Like polish, the draft has tone chips — **more formal**, **more casual**, **more concise**, **more vivid**.
+  Pick one before generating, or tap a chip on the draft to rewrite it in place without retyping the note;
+  tap the pressed tone again to go back to the neutral voice. Undo works the same way.
 - Read-only pages (articles, docs) only get the translate button: no writable target means no polish and
   no write assist.
 - With the caret in an editable field and nothing selected, the toolbar shows only **write**. While you

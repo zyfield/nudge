@@ -124,6 +124,7 @@ export function buildWriteMessages(
   selection: string,
   ctx: PageContext,
   draft = "",
+  tone: Tone | null = null,
 ): ChatMessage[] {
   const parts = [contextBlock(ctx), ""];
   if (draft.trim()) parts.push("输入框里已有的内容：", quoted(draft.trim()), "");
@@ -134,7 +135,10 @@ export function buildWriteMessages(
     "",
     "请写出一段可以直接放进输入框的正文。",
     "用户给的内容可能是完整草稿、选中的文字或只是大意：是完整内容就保持原意，不要扩写成无关的新内容。",
-    "要求：使用页面/输入框的语言；结合页面上下文；语气适合邮件或评论；简洁、可直接发送。",
+    "使用页面/输入框的语言，结合页面上下文。",
+    tone
+      ? `语气要求：${TONE_LABEL[tone]}，与页面/输入框的语境相配；保持原意与信息量，不要为了语气删掉事实。`
+      : "语气适合邮件或评论；简洁、可直接发送。",
     "只输出正文，不要主题行、不要标题、不要引号、不要解释、不要 Markdown。",
   );
   return [

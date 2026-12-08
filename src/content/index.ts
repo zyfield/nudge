@@ -41,7 +41,8 @@ const card = new Card({
   onReplace: () => replaceWithResult(),
   onRetry: () => retry(),
   onOpenOptions: () => void chrome.runtime.sendMessage({ kind: "open_options" }),
-  onWriteSubmit: (gist) => startWrite(gist),
+  onWriteSubmit: (gist, tone) => startWrite(gist, tone),
+  onWriteTone: (tone) => retoneWrite(tone),
   onInsertWrite: () => insertWrite(),
 });
 
@@ -223,11 +224,11 @@ function draftFor(selection: SelectionInfo | null): string | undefined {
   return text ? text.slice(0, 1500) : undefined;
 }
 
-function startWrite(gist: string): void {
+function startWrite(gist: string, tone: Tone | null): void {
   const payload = selectionPayload();
   if (!payload) return;
   answer = "";
-  card.startWriteAnswer(gist);
+  card.startWriteAnswer(gist, tone);
   send({
     id: newId(),
     kind: "write",
@@ -235,7 +236,14 @@ function startWrite(gist: string): void {
     text: payload.text,
     context: payload.context,
     draft: draftFor(current),
+    tone: tone ?? undefined,
   });
+}
+
+/** A tone chip on the draft rewrites it in place from the same gist. */
+function retoneWrite(tone: Tone | null): void {
+  if (lastRequest?.kind !== "write") return;
+  startWrite(lastRequest.gist, tone);
 }
 
 function insertWrite(): void {
@@ -336,7 +344,7 @@ function retry(): void {
   } else if (request.kind === "polish") {
     startPolish(card.currentTone);
   } else if (request.kind === "write") {
-    card.startWriteAnswer(request.gist);
+    card.startWriteAnswer(request.gist, request.tone ?? null);
     send({ ...request, id: newId() });
   } else if (request.kind === "chat") {
     card.startChatAnswer(request.question);

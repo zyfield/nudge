@@ -56,7 +56,13 @@ export function createRelay(deps: RelayDeps, options: RelayOptions = {}): Relay 
         : request.kind === "polish"
           ? buildPolishMessages(request.text, request.context, request.tone)
           : request.kind === "write"
-            ? buildWriteMessages(request.gist, request.text, request.context, request.draft)
+            ? buildWriteMessages(
+                request.gist,
+                request.text,
+                request.context,
+                request.draft,
+                request.tone ?? null,
+              )
             : buildChatMessages(request.text, request.context, request.history, request.question);
 
     const chars =

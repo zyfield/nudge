@@ -1,5 +1,6 @@
 // E2E: a bare caret in an editable field shows only 「帮我写」; the dialog
-// generates a draft, inserts it at the caret, and the toast can undo it.
+// generates a draft, a tone chip rewrites it in place, inserts it at the caret,
+// and the toast can undo it.
 import fs from "node:fs";
 import path from "node:path";
 import {
@@ -68,6 +69,25 @@ const readDraft = `
   })()
 `;
 
+const clickTone = (label) => `
+  (() => {
+    const host = document.getElementById("nudge-host");
+    const chips = [...(host?.shadowRoot?.querySelectorAll(".card .chip") || [])];
+    const chip = chips.find((c) => c.textContent === ${JSON.stringify(label)});
+    if (!chip) return false;
+    chip.click();
+    return true;
+  })()
+`;
+
+const pressedTone = `
+  (() => {
+    const host = document.getElementById("nudge-host");
+    const chip = host?.shadowRoot?.querySelector('.card .chip[aria-pressed="true"]');
+    return chip ? chip.textContent : "";
+  })()
+`;
+
 const toastVisible = `
   !!(document.getElementById("nudge-host")?.shadowRoot?.querySelector(".toast"))
 `;
@@ -82,9 +102,9 @@ const clickUndo = `
 `;
 
 async function waitForDraft(tab) {
-  const draft = await waitFor(async () => {
+  await waitFor(async () => {
     const text = await evaluate(tab, readDraft);
-    return text && text.trim().length > 5 ? text : "";
+    return text && text.trim().length > 5;
   }, { timeout: 60000, label: "write draft" });
   await waitFor(
     () =>
@@ -98,7 +118,8 @@ async function waitForDraft(tab) {
       ),
     { timeout: 60000, label: "insert enabled" },
   );
-  return draft;
+  // Read again once the stream has finished so callers get the whole draft.
+  return await evaluate(tab, readDraft);
 }
 
 async function main() {
@@ -137,6 +158,19 @@ async function main() {
   if (generated !== "clicked") throw new Error(`generate failed: ${generated}`);
   const draft = await waitForDraft(tab);
   await screenshot(tab, "write-3-draft.png");
+
+  // 3b) a tone chip on the draft rewrites it in place, without retyping the gist
+  if (!(await evaluate(tab, clickTone("更口语")))) throw new Error("tone chip missing");
+  await waitFor(
+    async () => {
+      const text = await evaluate(tab, readDraft);
+      return text && text !== draft;
+    },
+    { timeout: 60000, label: "tone rewrite" },
+  );
+  const toned = await waitForDraft(tab);
+  const toneChip = await evaluate(tab, pressedTone);
+  await screenshot(tab, "write-3b-tone.png");
 
   // 4) insert at the caret and undo
   const inserted = await evaluate(tab, clickPrimary);
@@ -266,6 +300,9 @@ async function main() {
   const result = {
     caretButtons: visible(caretToolbar),
     generated: draft.slice(0, 80),
+    toned: toned.slice(0, 80),
+    toneChanged: toned !== draft,
+    toneChip,
     insertedValue: value.slice(0, 80),
     inserted: value.length > 0,
     focusBack: focused,
@@ -300,6 +337,8 @@ async function main() {
 
   if (
     !result.inserted ||
+    !result.toneChanged ||
+    result.toneChip !== "更口语" ||
     !result.focusBack ||
     !result.toastVisible ||
     !result.undone ||

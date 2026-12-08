@@ -14,7 +14,7 @@ msedge --headless=new --remote-debugging-port=9223 \
 # 2. 跑场景（会写截图与 json 到 .tmp/e2e/）
 node tools/e2e-translate.mjs   # 只读工具栏 → 翻译卡片 → 流式
 node tools/e2e-polish.mjs      # 可编辑工具栏 → 润色 → 换语气 → 替换 → 撤回
-node tools/e2e-write.mjs       # 光标工具栏 → 帮我写 → 生成 → 替换/插入 → 撤回（textarea + contenteditable）
+node tools/e2e-write.mjs       # 光标工具栏 → 帮我写 → 生成 → 换语气 → 替换/插入 → 撤回（textarea + contenteditable）
 node tools/screenshot.mjs      # 重新生成 docs/screenshots/ 的 README 截图（同样连 9223）
 ```
 
@@ -69,6 +69,9 @@ node tools/screenshot.mjs      # 重新生成 docs/screenshots/ 的 README 截�
 - [ ] 空 textarea 放光标 → 只出现「帮我写」；点开出现「想写什么」多行输入框
 - [ ] 输入框为空时「生成」不可用；输入中文大意后可用；`Ctrl/Cmd+Enter` 也能生成
 - [ ] 生成中显示骨架，然后「草稿」流式出现；卡片不超出屏幕
+- [ ] 表单里点「更正式」→ 生成的就是更正式的版本，语气高亮
+- [ ] 生成后再点「更口语」→ 同一张卡片、同一块草稿就地换一版，不叠层、不换位；旧请求被中止
+- [ ] 再点一次已选中的语气 → 取消，按中性语气重写；「插入 / 替换」始终用最后那一版
 - [ ] 英文页面 + 中文大意 → 草稿是英文正文（不是逐字直译），语气适合邮件/评论
 - [ ] 点「插入」→ 文字写到光标处；焦点回到输入框；出现「已插入 · 撤回」
 - [ ] 点「撤回」→ 插入的文字消失

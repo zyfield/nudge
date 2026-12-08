@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Write for me can be steered the way polish can: pick more formal, more casual, more concise or more
+  vivid before generating, or tap a tone chip on the draft to rewrite it in place without retyping the
+  note. Tapping the pressed tone again returns to the neutral voice.
+
 ### Changed
 
 - The caret toolbar (「帮我写」 with no text selected) now sits just under the caret line instead of above it,

@@ -96,6 +96,21 @@ describe("relay", () => {
     expect(opts.maxTokens).toBeGreaterThanOrEqual(800);
   });
 
+  it("passes the write tone into the writing prompt", async () => {
+    const stream = vi.fn(async (_opts: StreamOptions) => ({ finish: "stop" }));
+    const relay = createRelay({
+      getSettings: async () => ({ apiKey: "k", model: "deepseek-flash" }),
+      stream,
+    });
+    const { send } = collect();
+    await relay.handle(
+      { id: "wt", kind: "write", gist: "gist", text: "", context: ctx, tone: "concise" },
+      send,
+    );
+    const opts = stream.mock.calls[0]![0];
+    expect(opts.messages.at(-1)!.content).toContain("更简洁");
+  });
+
   it("aborts the matching controller only", async () => {
     let seen: AbortSignal | undefined;
     const stream = vi.fn(async (opts: { signal: AbortSignal }) => {

@@ -78,6 +78,16 @@ describe("prompts", () => {
     expect(last).toContain("只输出正文");
   });
 
+  it("write prompt applies the picked tone instead of the neutral hint", () => {
+    const neutral = buildWriteMessages("gist", "", ctx).at(-1)!.content;
+    expect(neutral).toContain("语气适合邮件或评论");
+
+    const formal = buildWriteMessages("gist", "", ctx, "", "formal").at(-1)!.content;
+    expect(formal).toContain("更正式");
+    expect(formal).toContain("不要为了语气删掉事实");
+    expect(formal).not.toContain("语气适合邮件或评论");
+  });
+
   it("maxTokensFor scales then clamps", () => {
     expect(maxTokensFor(0)).toBe(800);
     expect(maxTokensFor(1000)).toBe(1600);

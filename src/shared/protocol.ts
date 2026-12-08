@@ -30,6 +30,7 @@ export type Request =
       text: string;
       context: PageContext;
       draft?: string;
+      tone?: Tone;
     }
   | {
       id: string;
