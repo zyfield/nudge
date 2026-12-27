@@ -58,7 +58,8 @@
   4. 首字（思考关闭）约 144ms；一句短问答的非流式往返约 640ms。
 - **manifest 图标只吃位图**（PNG），工具栏图标固定用 `#5F6368`（深浅主题都能看见）；
   菜单里的动作图标用内联 SVG（Lucide，ISC），`currentColor` 跟着主题走。
-- **没有后端**：API Key 只存在本机 `chrome.storage.local`，只有 service worker 能读。
+- **没有后端**：API Key 只存在本机 `chrome.storage.local`；设置页和 service worker 可读，后台启动时
+  用 `setAccessLevel` 把内容脚本挡在外面。
 
 ## 4. 已定的设计（来自需求与设计稿）
 
@@ -179,7 +180,7 @@
 
 ```
 manifest.json            MV3；permissions: storage；host_permissions: https://api.deepseek.com/*；
-                         optional_host_permissions: https://*/*、http://*/*（换服务商时按域名申请）
+                         optional_host_permissions: https://*/*、http://localhost/*、http://127.0.0.1/*（换服务商时按域名申请）
 src/
   background.ts          SW：收端口消息、读 key、发请求、解析 SSE、回推 delta/结束/错误
   content/
@@ -194,7 +195,7 @@ src/
       toast.ts           撤回胶囊
       theme.ts           深浅色 token
   options/
-    options.html/.ts     API Key、模型、测试连接
+    options.html/.ts     API Key、模型、隐私同意项、测试连接
   shared/
     protocol.ts          消息类型
     prompts.ts           提示词
@@ -239,17 +240,21 @@ type Response =
 `chrome.storage.local`：
 
 ```ts
-{ apiKey: string, model: string, baseUrl: string }
+{ apiKey: string, model: string, baseUrl: string, privacyConsentVersion: number }
 ```
 
-- Key 只在 SW 与设置页出现，内容脚本永远拿不到。
+- Key 只在 SW 与设置页出现；后台启动时调用
+  `chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" })`，内容脚本拿不到。
+- 保存设置和发请求前都必须有当前版本的隐私同意；旧安装只有 Key 没有同意版本时，请求返回
+  `no_consent` 并引导去设置页。
 - 设置页：服务地址（可空，默认 DeepSeek；带 DeepSeek / OpenRouter / SiliconFlow / 本地 Ollama 四个
   一键预设）、密码框（可显示/隐藏）、模型（自由文本，带 `deepseek-flash` / `deepseek-v4-pro` 两个预设）、
   `测试连接`（发一条 8 token 的请求判断 401/网络）。
 - 模型名只做 `trim()` 与 100 字符上限，空值回落到 `deepseek-flash`；具体名字对不对由服务商决定。
 - 服务地址接受裸域名、结尾斜杠、以及整条 `/chat/completions`：`parseBaseUrl` 统一成不带结尾斜杠的
-  规范地址，请求时再拼 `/chat/completions`；非 http(s) 或解析失败按默认地址处理。
-- 除 DeepSeek 以外的域名走 `optional_host_permissions`，保存/测试时由点击手势当场
+  规范地址，请求时再拼 `/chat/completions`；远程只接受 HTTPS，只有 `localhost` / `127.0.0.1` 可以用
+  HTTP，解析失败按默认地址处理。
+- 除 DeepSeek 以外的域名走 `optional_host_permissions`（HTTPS 通配 + 两个本机 HTTP 域名），保存/测试时由点击手势当场
   `chrome.permissions.request` 只申请该 origin；拒绝就提示且不保存。默认安装权限不变。
 
 ## 7. 关键技术点

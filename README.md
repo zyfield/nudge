@@ -27,10 +27,11 @@ Then in your browser:
 
 1. Open `edge://extensions` (`chrome://extensions` in Chrome).
 2. Turn on **Developer mode** → **Load unpacked** → select `dist/`.
-3. Click the Nudge toolbar icon to open the settings page, paste your API key, and — if you are not using
-   DeepSeek — fill in the provider's base URL (e.g. `https://openrouter.ai/api/v1`) and the model id it
-   documents. Then press **Test connection**. The first save to another origin asks for access to that
-   domain only.
+3. Click the Nudge toolbar icon to open the settings page, paste your API key, tick the privacy
+   acknowledgment (unchecked by default; the [privacy policy](PRIVACY.md) is linked next to it), and — if
+   you are not using DeepSeek — fill in the provider's base URL (e.g. `https://openrouter.ai/api/v1`) and
+   the model id it documents. Then press **Test connection**. The first save to another origin asks for
+   access to that domain only.
 
 > The build output lives in `dist/`. After changing code, run `npm run build` again and hit **Reload** on
 > the extensions page.
@@ -66,11 +67,15 @@ the same way.
 
 ## Privacy
 
-- The API key is stored only in `chrome.storage.local` on this machine. Content scripts cannot read it, and
-  it never reaches a log.
+- Before Nudge saves a key or sends a request, you must tick the privacy acknowledgment on the settings
+  page. The full notice is in [PRIVACY.md](PRIVACY.md).
+- The API key is stored only in `chrome.storage.local` on this machine. Content scripts cannot read it. It
+  is sent to the configured service endpoint as authentication information when you make a request, and
+  never reaches a log.
 - Requests go to the endpoint configured in settings — `api.deepseek.com` by default — and nowhere else.
   Each one sends the selected text plus one or two adjacent paragraphs (≤1500 characters). Write-for-me
   additionally sends the draft already in the field (≤1500 characters) and the note you typed.
+- Remote service endpoints must use HTTPS; `localhost` and `127.0.0.1` are the only plain-HTTP exceptions.
 - No telemetry, no backend, no account.
 
 ## Development

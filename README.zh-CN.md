@@ -24,9 +24,9 @@ npm run build
 
 1. 打开 `edge://extensions`（Chrome 是 `chrome://extensions`）。
 2. 打开「开发人员模式」→「加载解压缩的扩展」→ 选 `dist/`。
-3. 点工具栏的 Nudge 图标打开设置，填入 API Key；不用 DeepSeek 就再填服务地址
-   （如 `https://openrouter.ai/api/v1`）和该服务商文档里的模型名，点「测试连接」。第一次换到别的域名时
-   会单独申请该域名的权限。
+3. 点工具栏的 Nudge 图标打开设置，填入 API Key，勾选隐私说明（默认不勾选，旁边的链接是
+   [隐私政策](PRIVACY.md)）；不用 DeepSeek 就再填服务地址（如 `https://openrouter.ai/api/v1`）和该
+   服务商文档里的模型名，点「测试连接」。第一次换到别的域名时会单独申请该域名的权限。
 
 > 构建产物在 `dist/`；改了代码要重新 `npm run build`，然后在扩展页点一次「重新加载」。
 
@@ -53,9 +53,12 @@ npm run build
 
 ## 隐私
 
-- API Key 只存在本机 `chrome.storage.local`，内容脚本拿不到，也不会进入日志。
+- 保存 API Key 或发出请求前，必须先在设置页勾选隐私说明。完整说明见 [PRIVACY.md](PRIVACY.md)。
+- API Key 只存在本机 `chrome.storage.local`，内容脚本拿不到；请求时作为身份验证信息发给设置的服务地址，
+  不会进入日志。
 - 请求只发往设置里填的服务地址（默认 `api.deepseek.com`）；每次只发送选中的文字、相邻一两段上下文
   （≤1500 字符）；帮我写额外发送输入框里已有的内容（≤1500 字符）和你写下的大意。
+- 远程服务地址只接受 HTTPS；`localhost` 和 `127.0.0.1` 是仅有的明文 HTTP 例外。
 - 没有遥测、没有后端、没有账号。
 
 ## 开发

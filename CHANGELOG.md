@@ -6,6 +6,30 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-27
+
+### Added
+
+- The settings page now requires an explicit privacy acknowledgment before Nudge saves an API key or sends
+  a request, with a link to the privacy policy. Requests are also blocked in the background when an older
+  installation has a key but no recorded acknowledgment.
+- `PRIVACY.md` in Chinese and English, describing what is stored locally, what is sent to the configured
+  AI endpoint, retention, and Limited Use.
+- Edge Add-ons submission packet, 300×300 store logo, and 1280×800 screenshots.
+
+### Changed
+
+- Custom API endpoints now require HTTPS; only `localhost` and `127.0.0.1` keep plain HTTP for local model
+  servers. The optional host permissions were narrowed to match.
+- The settings page now explains that the API key is sent to the configured service and that write-for-me
+  also sends the field draft and the note.
+- Local storage is restricted to trusted extension contexts, so content scripts cannot read the stored API
+  key.
+
+### Fixed
+
+- Write drafts no longer repeat @ mentions already present in the field.
+
 ## [0.1.1] - 2026-12-08
 
 ### Added
@@ -75,6 +99,7 @@ First public release.
 - API key stored locally in `chrome.storage.local`, with a connection test on the options page.
 - Read-only pages fall back to translate only; password fields are never touched.
 
-[Unreleased]: https://github.com/zyfield/nudge/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/zyfield/nudge/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/zyfield/nudge/releases/tag/v0.1.2
 [0.1.1]: https://github.com/zyfield/nudge/releases/tag/v0.1.1
 [0.1.0]: https://github.com/zyfield/nudge/releases/tag/v0.1.0
