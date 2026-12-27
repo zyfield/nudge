@@ -112,7 +112,9 @@ https://github.com/zyfield/nudge/blob/main/PRIVACY.md
 | Website | `https://github.com/zyfield/nudge` |
 | Support | `https://github.com/zyfield/nudge/issues` |
 
-> 为什么只显示 English (United States)：当前 manifest 没有使用 `_locales` / `__MSG_*__` 占位符，也没有 `default_locale`，Partner Center 按默认英文识别出一个语言行。扩展界面仍然是中文。要获得正式的 zh-CN / 多语言 listing，需要另做 i18n、升版本并重新上传审核；不影响现在提交。
+> 为什么只显示 English (United States)：当前 manifest 没有使用 `_locales` / `__MSG_*__` 占位符，也没有 `default_locale`，Partner Center 按默认英文识别出一个语言行。扩展界面仍然是中文。
+>
+> 这不会阻止中文用户安装或通过链接打开扩展，只要 Visibility 是 Public、Markets 包含中国即可。但当前无法在 Partner Center 添加独立的 zh-CN listing，中文搜索词只能填在这一个 en-US 行里，不能保证中文搜索的可发现性/排序。要稳定覆盖中文搜索，需要做 `_locales/zh_CN` + `default_locale: "zh_CN"`、把 manifest 的 name/description 改成 `__MSG_*__`，升版本并重新上传审核。
 
 ### 3.2 Detailed description
 
