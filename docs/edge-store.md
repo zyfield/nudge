@@ -107,10 +107,12 @@ https://github.com/zyfield/nudge/blob/main/PRIVACY.md
 | --- | --- |
 | Extension name | Nudge（来自 manifest，上传后自动带出） |
 | Short description | 划词翻译解释，润色或帮我写后写回页面。（来自 manifest） |
-| Language | 中文（简体）；如果 Partner Center 只显示一个语言行，就把下面的中文内容填到那一行 |
+| Language | Partner Center 目前只会显示一个 **English (United States)** 行；把下面的中文内容填到这一行即可 |
 | Category | Productivity |
 | Website | `https://github.com/zyfield/nudge` |
 | Support | `https://github.com/zyfield/nudge/issues` |
+
+> 为什么只显示 English (United States)：当前 manifest 没有使用 `_locales` / `__MSG_*__` 占位符，也没有 `default_locale`，Partner Center 按默认英文识别出一个语言行。扩展界面仍然是中文。要获得正式的 zh-CN / 多语言 listing，需要另做 i18n、升版本并重新上传审核；不影响现在提交。
 
 ### 3.2 Detailed description
 
