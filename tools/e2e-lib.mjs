@@ -82,7 +82,7 @@ export async function seedKey(browser, key) {
   const stored = await evaluate(
     tab,
     `chrome.storage.local
-      .set({ apiKey: ${JSON.stringify(key)}, model: "deepseek-flash" })
+      .set({ apiKey: ${JSON.stringify(key)}, model: "deepseek-flash", privacyConsentVersion: 1 })
       .then(() => chrome.storage.local.get("apiKey"))
       .then((v) => (v.apiKey || "").length)`,
   );

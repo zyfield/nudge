@@ -94,10 +94,14 @@ node tools/screenshot.mjs      # 重新生成 docs/screenshots/ 的 README 截�
 
 ## 设置页
 
+- [ ] 首次打开同意框未勾选；不勾选点「保存」→ 提示先阅读并勾选隐私说明，不保存、不弹域名权限
+- [ ] 勾选同意后保存 → 重开设置页仍勾选；DevTools 里 `chrome.storage.local` 的 `privacyConsentVersion` 是 1
+- [ ] 已有 Key 但没有同意版本 → 划词请求提示「还没同意隐私说明」+「去设置」，Network 里没有请求发出
 - [ ] 服务地址留空 → 保存后回到 `https://api.deepseek.com`
 - [ ] 填 `https://openrouter.ai/api/v1` → 保存时弹出该域名的权限询问；允许后「测试连接」有明确结果
 - [ ] 拒绝权限 → 提示「没有拿到该地址的访问权限」，原来的地址仍生效
 - [ ] 地址写错（如 `ftp://x`）→ 提示无效，不保存
+- [ ] 远程 `http://` 地址 → 提示无效，不保存；`http://localhost:11434/v1` 仍可保存
 - [ ] 模型填 `openai/gpt-4o-mini` → 保存后重新打开仍在；DevTools 里请求体的 `model` 是这个值
 - [ ] 模型留空 → 保存后回到 `deepseek-flash`
 - [ ] 换第三方地址后，卡片请求发往该地址（DevTools Network 里看一眼）

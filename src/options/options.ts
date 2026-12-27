@@ -1,8 +1,10 @@
 import {
   DEFAULT_BASE_URL,
   getSettings,
+  hasPrivacyConsent,
   normalizeModel,
   parseBaseUrl,
+  PRIVACY_VERSION,
   saveSettings,
 } from "../shared/settings";
 
@@ -28,6 +30,8 @@ function errorText(code: string | undefined): string {
       return "连不上服务";
     case "no_key":
       return "还没填 Key";
+    case "no_consent":
+      return "还没同意隐私说明";
     default:
       return "未知错误";
   }
@@ -49,9 +53,11 @@ async function init(): Promise<void> {
   const baseInput = $<HTMLInputElement>("base");
   const keyInput = $<HTMLInputElement>("key");
   const modelInput = $<HTMLInputElement>("model");
+  const consentInput = $<HTMLInputElement>("consent");
   baseInput.value = settings.baseUrl;
   keyInput.value = settings.apiKey;
   modelInput.value = settings.model;
+  consentInput.checked = hasPrivacyConsent(settings);
 
   for (const preset of document.querySelectorAll<HTMLButtonElement>(".preset[data-base]")) {
     preset.addEventListener("click", () => {
@@ -77,7 +83,11 @@ async function init(): Promise<void> {
     const raw = baseInput.value.trim();
     const baseUrl = raw ? parseBaseUrl(raw) : DEFAULT_BASE_URL;
     if (!baseUrl) {
-      status("服务地址无效，要 http(s) 地址", "err");
+      status("服务地址无效：需要 HTTPS（本机 localhost 可用 HTTP）", "err");
+      return false;
+    }
+    if (!consentInput.checked) {
+      status("请先阅读并勾选隐私说明", "err");
       return false;
     }
     if (!(await ensureHostAccess(baseUrl))) {
@@ -88,6 +98,7 @@ async function init(): Promise<void> {
       apiKey: keyInput.value.trim(),
       model: normalizeModel(modelInput.value),
       baseUrl,
+      privacyConsentVersion: PRIVACY_VERSION,
     });
     baseInput.value = baseUrl;
     modelInput.value = normalizeModel(modelInput.value);

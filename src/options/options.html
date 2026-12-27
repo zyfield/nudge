@@ -37,7 +37,7 @@
         <input id="key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-...">
         <button id="toggle" class="ghost" type="button">显示</button>
       </span>
-      <span class="hint">仅保存在本机 <code>chrome.storage.local</code>，不会上传。</span>
+      <span class="hint">仅保存在本机；使用时会随请求发送给上方服务地址，不会发送给其他方。</span>
     </label>
 
     <label class="field">
@@ -51,14 +51,22 @@
         <code>deepseek-flash</code>。</span>
     </label>
 
+    <div class="consent">
+      <input id="consent" type="checkbox">
+      <div>
+        <label for="consent">我了解：使用翻译、润色、帮我写或继续追问时，选中的文字、相邻上下文、输入框草稿和备注会发送到我配置的 AI 服务地址（默认 <code>api.deepseek.com</code>）；API Key 只保存在本机，并随请求发送给该地址。</label>
+        <a class="privacy-link" href="https://github.com/zyfield/nudge/blob/main/PRIVACY.md" target="_blank" rel="noopener noreferrer">隐私政策</a>
+      </div>
+    </div>
+
     <div class="actions">
       <button id="save" class="primary" type="button">保存</button>
       <button id="test" class="ghost" type="button">测试连接</button>
       <span id="status" class="status" role="status"></span>
     </div>
 
-    <p class="foot">请求仅发送至上方服务地址（默认 <code>api.deepseek.com</code>），内容为选中的文本与相邻
-      一两段上下文（≤1500 字符）。</p>
+    <p class="foot">请求只发送至上方服务地址（默认 <code>api.deepseek.com</code>）。内容为选中的文字和
+      相邻的一两段上下文；「帮我写」还会发送输入框里已有的草稿和你写的大意。</p>
   </main>
   <script src="options.js"></script>
 </body>
