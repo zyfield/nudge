@@ -65,12 +65,17 @@ describe("settings", () => {
     expect((await getSettings()).privacyConsentVersion).toBe(0);
   });
 
-  it("keeps a saved base URL and falls back when it is unusable", async () => {
+  it("keeps a saved base URL and preserves an unusable stored value for correction", async () => {
     await saveSettings({ baseUrl: "https://openrouter.ai/api/v1" });
     expect((await getSettings()).baseUrl).toBe("https://openrouter.ai/api/v1");
 
     store.set("baseUrl", "ftp://nope");
-    expect((await getSettings()).baseUrl).toBe("https://api.deepseek.com");
+    expect((await getSettings()).baseUrl).toBe("ftp://nope");
+  });
+
+  it("keeps a previously valid remote HTTP endpoint visible instead of switching to DeepSeek", async () => {
+    store.set("baseUrl", "http://my-proxy/v1");
+    expect((await getSettings()).baseUrl).toBe("http://my-proxy/v1");
   });
 
   it("keeps a custom model name and trims it", async () => {

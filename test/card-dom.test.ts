@@ -46,6 +46,15 @@ const pressed = (card: Card, label: string): string | null =>
   chip(card, label).getAttribute("aria-pressed");
 
 describe("Card polish rendering", () => {
+  it("shows the selected source text in the 原文 block", () => {
+    const { card } = makeCard();
+    card.open("polish", "original text", rect, anchor);
+    expect(card.el.querySelector(".orig")?.textContent).toBe("original text");
+
+    card.feed("改写后的文字");
+    expect(card.el.querySelector(".orig")?.textContent).toBe("original text");
+  });
+
   it("shows the rewritten text after streaming", () => {
     const { card } = makeCard();
     card.open("polish", "original text", rect, anchor);

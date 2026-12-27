@@ -75,13 +75,11 @@ export async function getSettings(): Promise<Settings> {
     "privacyConsentVersion",
   ]);
   const consent = stored.privacyConsentVersion;
+  const storedBase = typeof stored.baseUrl === "string" ? stored.baseUrl.trim() : "";
   return {
     apiKey: typeof stored.apiKey === "string" ? stored.apiKey : DEFAULT_SETTINGS.apiKey,
     model: normalizeModel(stored.model),
-    baseUrl:
-      typeof stored.baseUrl === "string"
-        ? (parseBaseUrl(stored.baseUrl) ?? DEFAULT_BASE_URL)
-        : DEFAULT_BASE_URL,
+    baseUrl: storedBase ? (parseBaseUrl(storedBase) ?? storedBase) : DEFAULT_BASE_URL,
     privacyConsentVersion:
       typeof consent === "number" && Number.isFinite(consent) && consent >= 0
         ? consent

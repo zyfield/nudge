@@ -101,4 +101,22 @@ describe("options privacy acknowledgment", () => {
 
     expect((document.getElementById("consent") as HTMLInputElement).checked).toBe(true);
   });
+
+  it("shows a stored remote HTTP endpoint and refuses to save it", async () => {
+    settings({ baseUrl: "http://my-proxy/v1" });
+    await importOptions();
+
+    expect((document.getElementById("base") as HTMLInputElement).value).toBe("http://my-proxy/v1");
+    await vi.waitFor(() =>
+      expect(document.getElementById("status")?.textContent).toContain("HTTPS"),
+    );
+
+    (document.getElementById("consent") as HTMLInputElement).checked = true;
+    document.getElementById("save")!.click();
+    await vi.waitFor(() =>
+      expect(document.getElementById("status")?.textContent).toContain("HTTPS"),
+    );
+    expect(set).not.toHaveBeenCalled();
+    expect(request).not.toHaveBeenCalled();
+  });
 });

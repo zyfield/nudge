@@ -1,6 +1,6 @@
 import { ApiError, streamCompletion } from "./api";
 import { createRelay } from "./relay";
-import { getSettings, hasPrivacyConsent } from "../shared/settings";
+import { getSettings, hasPrivacyConsent, parseBaseUrl } from "../shared/settings";
 import type { Request, Response } from "../shared/protocol";
 
 void chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
@@ -26,6 +26,7 @@ export async function testConnection(): Promise<{ ok: boolean; code?: string }> 
   const settings = await getSettings();
   if (!settings.apiKey) return { ok: false, code: "no_key" };
   if (!hasPrivacyConsent(settings)) return { ok: false, code: "no_consent" };
+  if (!parseBaseUrl(settings.baseUrl)) return { ok: false, code: "invalid_endpoint" };
   try {
     await streamCompletion({
       apiKey: settings.apiKey,

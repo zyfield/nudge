@@ -1,6 +1,6 @@
 import { maxTokensFor, buildChatMessages, buildPolishMessages, buildTranslateMessages, buildWriteMessages } from "../shared/prompts";
 import type { ErrorCode, Request, Response } from "../shared/protocol";
-import { hasPrivacyConsent, type Settings } from "../shared/settings";
+import { hasPrivacyConsent, parseBaseUrl, type Settings } from "../shared/settings";
 import { ApiError, type StreamOptions } from "./api";
 
 export type RelayDeps = {
@@ -52,6 +52,11 @@ export function createRelay(deps: RelayDeps, options: RelayOptions = {}): Relay 
     if (!hasPrivacyConsent(settings)) {
       controllers.delete(request.id);
       send({ id: request.id, event: "error", code: "no_consent" });
+      return;
+    }
+    if (!parseBaseUrl(settings.baseUrl)) {
+      controllers.delete(request.id);
+      send({ id: request.id, event: "error", code: "invalid_endpoint" });
       return;
     }
 

@@ -253,7 +253,8 @@ type Response =
 - 模型名只做 `trim()` 与 100 字符上限，空值回落到 `deepseek-flash`；具体名字对不对由服务商决定。
 - 服务地址接受裸域名、结尾斜杠、以及整条 `/chat/completions`：`parseBaseUrl` 统一成不带结尾斜杠的
   规范地址，请求时再拼 `/chat/completions`；远程只接受 HTTPS，只有 `localhost` / `127.0.0.1` 可以用
-  HTTP，解析失败按默认地址处理。
+  HTTP。没有保存过地址或存的是空白时用默认地址；已经保存但不再合法的地址会原样留在设置页并标错，
+  后台返回 `invalid_endpoint`，不会静默改发默认服务商。
 - 除 DeepSeek 以外的域名走 `optional_host_permissions`（HTTPS 通配 + 两个本机 HTTP 域名），保存/测试时由点击手势当场
   `chrome.permissions.request` 只申请该 origin；拒绝就提示且不保存。默认安装权限不变。
 

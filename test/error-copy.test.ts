@@ -12,6 +12,11 @@ describe("errorCopy", () => {
     expect(errorCopy("no_consent")?.title).toContain("隐私");
   });
 
+  it("points an invalid saved endpoint at the options page", () => {
+    expect(errorCopy("invalid_endpoint")).toMatchObject({ action: "去设置" });
+    expect(errorCopy("invalid_endpoint")?.title).toContain("地址");
+  });
+
   it("points an invalid key at the options page", () => {
     expect(errorCopy("unauthorized")).toMatchObject({ action: "去设置" });
   });

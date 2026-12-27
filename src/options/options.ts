@@ -32,6 +32,8 @@ function errorText(code: string | undefined): string {
       return "还没填 Key";
     case "no_consent":
       return "还没同意隐私说明";
+    case "invalid_endpoint":
+      return "服务地址无效";
     default:
       return "未知错误";
   }
@@ -58,6 +60,12 @@ async function init(): Promise<void> {
   keyInput.value = settings.apiKey;
   modelInput.value = settings.model;
   consentInput.checked = hasPrivacyConsent(settings);
+  if (!parseBaseUrl(settings.baseUrl)) {
+    status(
+      "已保存的服务地址不再有效：需要 HTTPS（本机 localhost 可用 HTTP）。请修改后再保存。",
+      "err",
+    );
+  }
 
   for (const preset of document.querySelectorAll<HTMLButtonElement>(".preset[data-base]")) {
     preset.addEventListener("click", () => {

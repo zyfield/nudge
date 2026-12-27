@@ -158,6 +158,7 @@ export class Card {
   private buildPolish(): void {
     // The 原文 block already shows the selection, so the header carries the
     // action name instead of repeating it.
+    const source = this.quoteEl.textContent ?? "";
     this.quoteEl.textContent = "润色并替换";
 
     const orig = el("div", "orig");
@@ -172,7 +173,7 @@ export class Card {
 
     this.body.append(origBlock, newBlock);
     // The original text is the quote itself; keep only two lines of it here.
-    orig.textContent = this.quoteEl.textContent ?? "";
+    orig.textContent = source;
 
     this.body.append(this.toneRow((tone) => this.handlers.onTone(tone)));
 

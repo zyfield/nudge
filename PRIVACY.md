@@ -28,6 +28,8 @@ Nudge（“本扩展”）是一个在网页中提供翻译解释、润色和代
 - 你在“帮我写”里写的大意、继续追问的问题，以及卡片里最近的对话；
 - API Key，作为请求的身份验证信息。
 
+这些内容可能包含你键入的个人通信（例如输入框草稿、备注和追问）；它们只在生成你请求的结果时发送给你配置的服务地址。
+
 超出长度上限的内容会被截断；本扩展不会把这些内容写入扩展的本地存储，也不会把它们发送给开发者或广告商。
 
 ## 数据发送到哪里
@@ -97,6 +99,8 @@ To generate the result you requested, the Extension may send the following to th
 - existing content (draft) in an input, textarea, or editable field;
 - your writing note, follow-up questions, and recent conversation turns in the card;
 - your API key, as request authentication information.
+
+This content may include personal communications you type (for example, field drafts, notes, and follow-up questions). It is sent only to the service endpoint you configure to generate the result you requested.
 
 Text beyond length limits is truncated. The Extension does not persist request content to extension storage and does not send it to the developer or to advertisers.
 

@@ -34,4 +34,16 @@ describe("background startup", () => {
     expect(setAccessLevel).toHaveBeenCalledWith({ accessLevel: "TRUSTED_CONTEXTS" });
     expect(await testConnection()).toEqual({ ok: false, code: "no_consent" });
   });
+
+  it("refuses a connection test for a stored remote HTTP endpoint", async () => {
+    get.mockResolvedValueOnce({
+      apiKey: "sk-test",
+      model: "deepseek-flash",
+      baseUrl: "http://my-proxy/v1",
+      privacyConsentVersion: 1,
+    });
+    const { testConnection } = await import("../src/background/index");
+
+    expect(await testConnection()).toEqual({ ok: false, code: "invalid_endpoint" });
+  });
 });

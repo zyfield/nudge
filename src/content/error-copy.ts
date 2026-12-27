@@ -13,6 +13,12 @@ export function errorCopy(code: string): ErrorCopy | null {
         detail: "去设置页阅读并勾选同意，再回来试。",
         action: "去设置",
       };
+    case "invalid_endpoint":
+      return {
+        title: "服务地址无效",
+        detail: "去设置里改成 HTTPS 地址（本机 localhost 可用 HTTP）。",
+        action: "去设置",
+      };
     case "unauthorized":
       return { title: "API Key 无效", detail: "去设置里检查一下 Key。", action: "去设置" };
     case "rate_limit":

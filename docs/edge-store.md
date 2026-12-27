@@ -73,10 +73,11 @@ No. All extension JavaScript is bundled in the package. The extension calls the 
 
 勾选：
 
-- **Website content** — selected or edited text, nearby paragraphs, page title and heading, field draft, writing note, and follow-up messages.
+- **Website content** — selected or edited text from web pages, nearby paragraphs, page title, and heading.
+- **Personal communications** — the field draft, writing note, follow-up questions, and recent conversation turns the user types and sends to the provider.
 - **Authentication information** — the API key the user enters. It is stored locally and sent only to the service endpoint the user configured as request authentication.
 
-不要勾选与功能无关的数据类型（位置、健康、财务、浏览历史等）。下面这些认证项如显示，应如实勾选：
+如果 Partner Center 的标签与上面不同，把所有描述这些用户输入或发送内容的选项都勾上。不要勾选与功能无关的数据类型（位置、健康、财务、浏览历史等）。下面这些认证项如显示，应如实勾选：
 
 - Data is not sold to third parties.
 - Data is not used or transferred for purposes unrelated to the extension's single purpose.

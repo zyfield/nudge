@@ -28,6 +28,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Polish cards now show the selected source text in the 原文 block instead of repeating the action label.
+- A previously saved custom plain-HTTP endpoint is kept visible in settings and rejected with a clear error
+  instead of silently switching to DeepSeek.
 - Write drafts no longer repeat @ mentions already present in the field.
 
 ## [0.1.1] - 2026-12-08
