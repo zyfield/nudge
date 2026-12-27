@@ -62,7 +62,8 @@ export async function findNudgeWorker() {
         expression: "chrome.runtime.getManifest().name",
         returnByValue: true,
       });
-      if (out?.result?.value === "Nudge") return { target, cdp };
+      const name = out?.result?.value;
+      if (name === "Nudge" || name === "__MSG_extensionName__") return { target, cdp };
     } catch {
       /* not ours */
     }

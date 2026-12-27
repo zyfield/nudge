@@ -16,6 +16,8 @@ All notable changes to this project are documented here. The format follows
 - `PRIVACY.md` in Chinese and English, describing what is stored locally, what is sent to the configured
   AI endpoint, retention, and Limited Use.
 - Edge Add-ons submission packet, 300×300 store logo, and 1280×800 screenshots.
+- The manifest now declares `default_locale: zh_CN` and resolves its name and description through
+  `_locales/zh_CN`, so the Edge Add-ons Store detects a Simplified Chinese listing.
 
 ### Changed
 

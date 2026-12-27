@@ -107,14 +107,14 @@ https://github.com/zyfield/nudge/blob/main/PRIVACY.md
 | --- | --- |
 | Extension name | Nudge（来自 manifest，上传后自动带出） |
 | Short description | 划词翻译解释，润色或帮我写后写回页面。（来自 manifest） |
-| Language | Partner Center 目前只会显示一个 **English (United States)** 行；把下面的中文内容填到这一行即可 |
+| Language | 中文（简体）/ Chinese (Simplified)；由包内 `_locales/zh_CN` 和 `default_locale: "zh_CN"` 识别 |
 | Category | Productivity |
 | Website | `https://github.com/zyfield/nudge` |
 | Support | `https://github.com/zyfield/nudge/issues` |
 
-> 为什么只显示 English (United States)：当前 manifest 没有使用 `_locales` / `__MSG_*__` 占位符，也没有 `default_locale`，Partner Center 按默认英文识别出一个语言行。扩展界面仍然是中文。
+> 当前包已包含 `_locales/zh_CN`，manifest 的 name/description 使用 `__MSG_extensionName__` / `__MSG_extensionDescription__`，`default_locale` 是 `zh_CN`。上传新 `nudge-0.1.2.zip` 后，Partner Center 应显示 **Chinese (Simplified)**，不再是 English (United States)。
 >
-> 这不会阻止中文用户安装或通过链接打开扩展，只要 Visibility 是 Public、Markets 包含中国即可。但当前无法在 Partner Center 添加独立的 zh-CN listing，中文搜索词只能填在这一个 en-US 行里，不能保证中文搜索的可发现性/排序。要稳定覆盖中文搜索，需要做 `_locales/zh_CN` + `default_locale: "zh_CN"`、把 manifest 的 name/description 改成 `__MSG_*__`，升版本并重新上传审核。
+> 如果 Partner Center 仍显示 English (United States)，说明它还在用旧 zip 或旧草稿：删除当前草稿，用新 `nudge-0.1.2.zip` 重新创建扩展。扩展界面本身仍然是中文；这次只本地化了扩展包元数据，让商店识别中文 listing。
 
 ### 3.2 Detailed description
 

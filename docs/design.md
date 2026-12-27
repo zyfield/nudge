@@ -181,6 +181,7 @@
 ```
 manifest.json            MV3；permissions: storage；host_permissions: https://api.deepseek.com/*；
                          optional_host_permissions: https://*/*、http://localhost/*、http://127.0.0.1/*（换服务商时按域名申请）
+_locales/zh_CN/messages.json   manifest 的 name/description 中文本地化，供 Edge 商店识别 zh_CN listing
 src/
   background.ts          SW：收端口消息、读 key、发请求、解析 SSE、回推 delta/结束/错误
   content/

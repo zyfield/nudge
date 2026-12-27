@@ -1,0 +1,10 @@
+{
+  "extensionName": {
+    "message": "Nudge",
+    "description": "Extension name"
+  },
+  "extensionDescription": {
+    "message": "划词翻译解释，润色或帮我写后写回页面。",
+    "description": "Extension description"
+  }
+}
