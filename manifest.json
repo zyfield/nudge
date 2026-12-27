@@ -7,7 +7,7 @@
   "minimum_chrome_version": "120",
   "permissions": ["storage"],
   "host_permissions": ["https://api.deepseek.com/*"],
-  "optional_host_permissions": ["https://*/*", "http://*/*"],
+  "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
   "background": { "service_worker": "background.js", "type": "module" },
   "content_scripts": [
     {

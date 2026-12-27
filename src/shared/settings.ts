@@ -1,19 +1,30 @@
-export type Settings = { apiKey: string; model: string; baseUrl: string };
+export type Settings = {
+  apiKey: string;
+  model: string;
+  baseUrl: string;
+  privacyConsentVersion: number;
+};
 
 export const DEFAULT_MODEL = "deepseek-flash";
 
 export const DEFAULT_BASE_URL = "https://api.deepseek.com";
 
+export const PRIVACY_VERSION = 1;
+
+export const PRIVACY_POLICY_URL =
+  "https://github.com/zyfield/nudge/blob/main/PRIVACY.md";
+
 export const DEFAULT_SETTINGS: Settings = {
   apiKey: "",
   model: DEFAULT_MODEL,
   baseUrl: DEFAULT_BASE_URL,
+  privacyConsentVersion: 0,
 };
 
 /**
  * Accepts what people paste into the field: bare host, trailing slash, or the
  * full `/chat/completions` URL. Returns a canonical base URL, or null when the
- * input is not an http(s) URL.
+ * input is not an HTTPS URL or a loopback HTTP URL.
  */
 export function parseBaseUrl(input: string): string | null {
   const raw = input.trim();
@@ -25,7 +36,15 @@ export function parseBaseUrl(input: string): string | null {
   } catch {
     return null;
   }
-  if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+  if (
+    url.protocol !== "https:" &&
+    !(
+      url.protocol === "http:" &&
+      (url.hostname === "localhost" || url.hostname === "127.0.0.1")
+    )
+  ) {
+    return null;
+  }
   if (!url.hostname) return null;
   url.pathname = url.pathname.replace(/\/+$/, "").replace(/\/chat\/completions$/i, "");
   url.search = "";
@@ -33,6 +52,12 @@ export function parseBaseUrl(input: string): string | null {
   // Origin-only URLs serialize with a trailing slash; drop it so callers can
   // always join with "/chat/completions".
   return url.toString().replace(/\/+$/, "");
+}
+
+export function hasPrivacyConsent(
+  settings: Pick<Settings, "privacyConsentVersion">,
+): boolean {
+  return settings.privacyConsentVersion >= PRIVACY_VERSION;
 }
 
 /** Model ids are provider-defined; keep any non-empty value and trim it. */
@@ -43,7 +68,13 @@ export function normalizeModel(value: unknown): string {
 }
 
 export async function getSettings(): Promise<Settings> {
-  const stored = await chrome.storage.local.get(["apiKey", "model", "baseUrl"]);
+  const stored = await chrome.storage.local.get([
+    "apiKey",
+    "model",
+    "baseUrl",
+    "privacyConsentVersion",
+  ]);
+  const consent = stored.privacyConsentVersion;
   return {
     apiKey: typeof stored.apiKey === "string" ? stored.apiKey : DEFAULT_SETTINGS.apiKey,
     model: normalizeModel(stored.model),
@@ -51,6 +82,10 @@ export async function getSettings(): Promise<Settings> {
       typeof stored.baseUrl === "string"
         ? (parseBaseUrl(stored.baseUrl) ?? DEFAULT_BASE_URL)
         : DEFAULT_BASE_URL,
+    privacyConsentVersion:
+      typeof consent === "number" && Number.isFinite(consent) && consent >= 0
+        ? consent
+        : DEFAULT_SETTINGS.privacyConsentVersion,
   };
 }
 

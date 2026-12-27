@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getSettings, normalizeModel, parseBaseUrl, saveSettings } from "../src/shared/settings";
+import {
+  getSettings,
+  hasPrivacyConsent,
+  normalizeModel,
+  parseBaseUrl,
+  PRIVACY_VERSION,
+  saveSettings,
+} from "../src/shared/settings";
 
 const store = new Map<string, unknown>();
 
@@ -27,6 +34,7 @@ describe("settings", () => {
       apiKey: "",
       model: "deepseek-flash",
       baseUrl: "https://api.deepseek.com",
+      privacyConsentVersion: 0,
     });
   });
 
@@ -37,7 +45,24 @@ describe("settings", () => {
       apiKey: "sk-test",
       model: "deepseek-v4-pro",
       baseUrl: "https://api.deepseek.com",
+      privacyConsentVersion: 0,
     });
+  });
+
+  it("tracks the privacy acknowledgment version", async () => {
+    expect(hasPrivacyConsent({ privacyConsentVersion: 0 })).toBe(false);
+    expect(hasPrivacyConsent({ privacyConsentVersion: PRIVACY_VERSION })).toBe(true);
+
+    await saveSettings({ privacyConsentVersion: PRIVACY_VERSION });
+    expect((await getSettings()).privacyConsentVersion).toBe(1);
+  });
+
+  it("treats an unusable stored consent version as zero", async () => {
+    store.set("privacyConsentVersion", -1);
+    expect((await getSettings()).privacyConsentVersion).toBe(0);
+
+    store.set("privacyConsentVersion", "yes");
+    expect((await getSettings()).privacyConsentVersion).toBe(0);
   });
 
   it("keeps a saved base URL and falls back when it is unusable", async () => {
@@ -80,6 +105,12 @@ describe("parseBaseUrl", () => {
 
   it("keeps http for a local service", () => {
     expect(parseBaseUrl("http://localhost:11434/v1")).toBe("http://localhost:11434/v1");
+  });
+
+  it("keeps http for loopback IP but rejects remote plain HTTP", () => {
+    expect(parseBaseUrl("http://127.0.0.1:11434/v1")).toBe("http://127.0.0.1:11434/v1");
+    expect(parseBaseUrl("http://openrouter.ai/api/v1")).toBeNull();
+    expect(parseBaseUrl("https://openrouter.ai/api/v1")).toBe("https://openrouter.ai/api/v1");
   });
 
   it("drops query and hash", () => {
