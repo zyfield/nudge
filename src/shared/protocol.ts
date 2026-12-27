@@ -14,6 +14,7 @@ export type Turn = { role: "user" | "assistant"; content: string };
 
 export type ErrorCode =
   | "no_key"
+  | "no_consent"
   | "unauthorized"
   | "rate_limit"
   | "network"

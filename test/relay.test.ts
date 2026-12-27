@@ -33,6 +33,38 @@ describe("relay", () => {
     expect(sent.at(-1)).toMatchObject({ id: "1", event: "error", code: "no_key" });
   });
 
+  it("errors with no_consent before streaming when a key exists without consent", async () => {
+    const stream = vi.fn();
+    const relay = createRelay({
+      getSettings: async () => ({
+        apiKey: "k",
+        model: "deepseek-flash",
+        baseUrl: "https://api.deepseek.com",
+        privacyConsentVersion: 0,
+      }),
+      stream,
+    });
+    const { sent, send } = collect();
+    await relay.handle({ id: "c", kind: "translate", text: "x", context: ctx }, send);
+    expect(sent.at(-1)).toMatchObject({ id: "c", event: "error", code: "no_consent" });
+    expect(stream).not.toHaveBeenCalled();
+  });
+
+  it("reports no_key before no_consent when both are missing", async () => {
+    const relay = createRelay({
+      getSettings: async () => ({
+        apiKey: "",
+        model: "deepseek-flash",
+        baseUrl: "https://api.deepseek.com",
+        privacyConsentVersion: 0,
+      }),
+      stream: vi.fn(),
+    });
+    const { sent, send } = collect();
+    await relay.handle({ id: "both", kind: "translate", text: "x", context: ctx }, send);
+    expect(sent.at(-1)).toMatchObject({ id: "both", event: "error", code: "no_key" });
+  });
+
   it("forwards deltas and done", async () => {
     const stream = vi.fn(async (opts: { onDelta: (t: string) => void }) => {
       opts.onDelta("早");

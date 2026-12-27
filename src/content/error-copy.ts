@@ -7,6 +7,12 @@ export function errorCopy(code: string): ErrorCopy | null {
       return null;
     case "no_key":
       return { title: "还没填 API Key", detail: "去设置里填一个，再回来试。", action: "去设置" };
+    case "no_consent":
+      return {
+        title: "还没同意隐私说明",
+        detail: "去设置页阅读并勾选同意，再回来试。",
+        action: "去设置",
+      };
     case "unauthorized":
       return { title: "API Key 无效", detail: "去设置里检查一下 Key。", action: "去设置" };
     case "rate_limit":

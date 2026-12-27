@@ -1,7 +1,9 @@
 import { ApiError, streamCompletion } from "./api";
 import { createRelay } from "./relay";
-import { getSettings } from "../shared/settings";
+import { getSettings, hasPrivacyConsent } from "../shared/settings";
 import type { Request, Response } from "../shared/protocol";
+
+void chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
 
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== "nudge") return;
@@ -20,9 +22,10 @@ chrome.runtime.onConnect.addListener((port) => {
   port.onDisconnect.addListener(() => relay.abortAll());
 });
 
-async function testConnection(): Promise<{ ok: boolean; code?: string }> {
+export async function testConnection(): Promise<{ ok: boolean; code?: string }> {
   const settings = await getSettings();
   if (!settings.apiKey) return { ok: false, code: "no_key" };
+  if (!hasPrivacyConsent(settings)) return { ok: false, code: "no_consent" };
   try {
     await streamCompletion({
       apiKey: settings.apiKey,

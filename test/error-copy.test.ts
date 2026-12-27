@@ -7,6 +7,11 @@ describe("errorCopy", () => {
     expect(errorCopy("no_key")?.title).toContain("API Key");
   });
 
+  it("points a missing privacy acknowledgment at the options page", () => {
+    expect(errorCopy("no_consent")).toMatchObject({ action: "去设置" });
+    expect(errorCopy("no_consent")?.title).toContain("隐私");
+  });
+
   it("points an invalid key at the options page", () => {
     expect(errorCopy("unauthorized")).toMatchObject({ action: "去设置" });
   });
