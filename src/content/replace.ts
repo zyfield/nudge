@@ -1,7 +1,37 @@
 import { isCrossBlock } from "./context";
 import { closestEditable } from "./selection";
+import { stripRepeatedMentions } from "../shared/mentions";
 
 export type UndoHandle = { undo(): void; rect: DOMRect };
+
+function isWordChar(char: string): boolean {
+  return /[\p{L}\p{N}]/u.test(char);
+}
+
+function lastVisibleChar(text: string): string {
+  return [...text.replace(/[\u200B\u2060]+$/u, "")].at(-1) ?? "";
+}
+
+function firstVisibleChar(text: string): string {
+  return [...text.replace(/^[\u200B\u2060]+/u, "")][0] ?? "";
+}
+
+/** Keep a caret insertion from gluing words or a mention to the new body. */
+export function prepareCaretInsertion(
+  text: string,
+  before: string,
+  after: string,
+  existingDraft: string,
+): string {
+  let next = stripRepeatedMentions(text, existingDraft);
+  if (!next) return "";
+  const prev = lastVisibleChar(before);
+  if (prev && isWordChar(prev) && isWordChar(next[0]!)) next = ` ${next}`;
+  const tail = next.at(-1) ?? "";
+  const following = firstVisibleChar(after);
+  if (following && isWordChar(tail) && isWordChar(following)) next += " ";
+  return next;
+}
 
 /** A rewrite is only written back inside one block element. */
 export function isReplaceableRange(range: Range): boolean {

@@ -1,4 +1,5 @@
 import type { PageContext, Tone, Turn } from "./protocol";
+import { stripMentions } from "./mentions";
 
 export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
@@ -43,6 +44,7 @@ export function writeSystemPrompt(): string {
     "输出语言必须与页面/输入框一致：页面是英文就写英文，页面是中文就写中文。",
     "用户用中文写大意、而页面是英文时，写成自然地道的英文，不要逐字直译。",
     "如果用户给的是完整内容或已有草稿，保持原意与信息量，只做必要的语言、语气与结构改写；如果只是大意，再展开成可直接发送的正文。",
+    "输入框里已有的 @ 提及会留在原处；除非用户明确要求改写包含 @ 提及的选中文字，否则不要在输出中重复或编造 @ 提及。",
     "只输出正文，不要主题行、不要标题、不要引号、不要解释、不要 Markdown。",
     "不要编造用户没有提供的事实、日期、数字、姓名或承诺；不确定的信息用中性说法。",
   ].join("\n");
@@ -127,7 +129,8 @@ export function buildWriteMessages(
   tone: Tone | null = null,
 ): ChatMessage[] {
   const parts = [contextBlock(ctx), ""];
-  if (draft.trim()) parts.push("输入框里已有的内容：", quoted(draft.trim()), "");
+  const contextDraft = stripMentions(draft);
+  if (contextDraft) parts.push("输入框里已有的内容（仅作上下文，不要原样复述）：", quoted(contextDraft), "");
   if (selection.trim()) parts.push("用户选中的文字：", quoted(selection.trim()), "");
   parts.push(
     "用户想写的内容或大意：",

@@ -88,6 +88,25 @@ describe("prompts", () => {
     expect(formal).not.toContain("语气适合邮件或评论");
   });
 
+  it("write prompt does not feed an existing @ mention back as draft", () => {
+    const last = buildWriteMessages("我们什么时候发布", "", ctx, "@Zak").at(-1)!.content;
+    expect(last).not.toContain("@Zak");
+    expect(last).not.toContain("输入框里已有的内容");
+    expect(last).toContain("我们什么时候发布");
+  });
+
+  it("write prompt strips mentions from the draft but keeps real text and emails", () => {
+    const last = buildWriteMessages(
+      "我们什么时候发布",
+      "",
+      ctx,
+      "Hi @Zak, please review the plan. Contact foo@bar.com.",
+    ).at(-1)!.content;
+    expect(last).not.toContain("@Zak");
+    expect(last).toContain("Hi, please review the plan.");
+    expect(last).toContain("foo@bar.com");
+  });
+
   it("maxTokensFor scales then clamps", () => {
     expect(maxTokensFor(0)).toBe(800);
     expect(maxTokensFor(1000)).toBe(1600);

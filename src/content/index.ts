@@ -1,7 +1,13 @@
 import { extractContext, isCrossBlock } from "./context";
 import { canReplace } from "./card-state";
 import { ChatSession } from "./chat-session";
-import { insertAtRange, isReplaceableRange, replaceInControl, replaceSelection } from "./replace";
+import {
+  insertAtRange,
+  isReplaceableRange,
+  prepareCaretInsertion,
+  replaceInControl,
+  replaceSelection,
+} from "./replace";
 import { Toast } from "./ui/toast";
 import {
   captureSelection,
@@ -15,6 +21,7 @@ import { ensureHost, setTheme } from "./ui/host";
 import { themeFor } from "./ui/theme";
 import { Toolbar } from "./ui/toolbar";
 import type { Request, Response, Tone } from "../shared/protocol";
+import { stripMentions } from "../shared/mentions";
 
 const overlay = ensureHost();
 let current: SelectionInfo | null = null;
@@ -243,18 +250,33 @@ function draftFor(selection: SelectionInfo | null): string | undefined {
   return text ? text.slice(0, 1500) : undefined;
 }
 
+/** Text on each side of a caret in a contenteditable host. */
+function caretSurroundings(range: Range): { before: string; after: string } {
+  const root = closestEditable(range.startContainer);
+  if (!root) return { before: "", after: "" };
+  const beforeRange = document.createRange();
+  beforeRange.selectNodeContents(root);
+  beforeRange.setEnd(range.startContainer, range.startOffset);
+  const afterRange = document.createRange();
+  afterRange.selectNodeContents(root);
+  afterRange.setStart(range.endContainer, range.endOffset);
+  return { before: beforeRange.toString(), after: afterRange.toString() };
+}
+
 function startWrite(gist: string, tone: Tone | null): void {
   const payload = selectionPayload();
   if (!payload) return;
   answer = "";
   card.startWriteAnswer(gist, tone);
+  const rawDraft = draftFor(current);
+  const draft = rawDraft ? stripMentions(rawDraft) : "";
   send({
     id: newId(),
     kind: "write",
     gist,
     text: payload.text,
     context: payload.context,
-    draft: draftFor(current),
+    draft: draft || undefined,
     tone: tone ?? undefined,
   });
 }
@@ -267,7 +289,7 @@ function retoneWrite(tone: Tone | null): void {
 
 function insertWrite(): void {
   if (!current || !current.editable || lastRequest?.kind !== "write") return;
-  const text = card.resultText.trim();
+  let text = card.resultText.trim();
   if (!text) return;
   const rect = selectionRect(current);
   if (!rect) return;
@@ -276,11 +298,26 @@ function insertWrite(): void {
   if (current.control) {
     // Replace the selection, or insert at the caret when nothing is selected.
     const { control, start, end } = current.control;
+    if (start === end) {
+      const value = control.value;
+      text = prepareCaretInsertion(
+        text,
+        value.slice(0, start),
+        value.slice(end),
+        draftFor(current) ?? value,
+      );
+      if (!text) return;
+    }
     handle = replaceInControl(control, start, end, current.text, text, rect);
   } else if (current.range) {
     // The page may have changed while the dialog was open; never replace a
     // different span than the one the user asked about.
     if (current.range.toString() !== current.text) return;
+    if (current.range.collapsed) {
+      const { before, after } = caretSurroundings(current.range);
+      text = prepareCaretInsertion(text, before, after, draftFor(current) ?? "");
+      if (!text) return;
+    }
     handle = insertAtRange(current.range, text);
   }
   if (!handle) {

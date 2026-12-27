@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { insertAtRange, isReplaceableRange, replaceInControl, replaceSelection } from "../src/content/replace";
+import {
+  insertAtRange,
+  isReplaceableRange,
+  prepareCaretInsertion,
+  replaceInControl,
+  replaceSelection,
+} from "../src/content/replace";
 
 function rangeIn(node: Node, start = 0, end?: number): Range {
   const range = document.createRange();
@@ -332,5 +338,26 @@ describe("replaceInControl", () => {
       area.value = "";
     });
     expect(replaceInControl(area, 0, 0, "", "Draft", box())).toBeNull();
+  });
+});
+
+describe("prepareCaretInsertion", () => {
+  it("does not repeat a mention already in the field and separates the new body", () => {
+    expect(prepareCaretInsertion("@Zak When are we releasing?", "@Zak", "", "@Zak")).toBe(
+      " When are we releasing?",
+    );
+  });
+
+  it("leaves existing whitespace alone and separates the text after the caret", () => {
+    expect(prepareCaretInsertion("When are we releasing?", "@Zak ", "", "@Zak")).toBe(
+      "When are we releasing?",
+    );
+    expect(prepareCaretInsertion("there", "Hello ", "world", "Hello world")).toBe(
+      "there ",
+    );
+  });
+
+  it("returns nothing when the generated text only repeats the existing mention", () => {
+    expect(prepareCaretInsertion("@Zak", "@Zak", "", "@Zak")).toBe("");
   });
 });
