@@ -6,6 +6,7 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "icons"
+STORE_OUT = ROOT / "docs" / "store" / "edge"
 GREY = (0x5F, 0x63, 0x68, 255)
 SS = 8  # supersample factor
 
@@ -41,6 +42,9 @@ def main() -> None:
         img = render(size, echo=size != 16)
         img.save(OUT / f"icon-{size}.png")
         print(f"icon-{size}.png")
+    STORE_OUT.mkdir(parents=True, exist_ok=True)
+    render(300, echo=True).save(STORE_OUT / "logo-300.png")
+    print("docs/store/edge/logo-300.png")
 
 
 if __name__ == "__main__":

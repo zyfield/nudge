@@ -30,6 +30,7 @@
     "watch": "node build.mjs --watch",
     "serve": "node tools/serve.mjs",
     "screenshots": "node tools/screenshot.mjs",
+    "store:screenshots": "node tools/store-screenshots.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",

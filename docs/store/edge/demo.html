@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>The Quiet Hour — Fieldnotes</title>
+  <!-- Staging page for docs/store/edge screenshots. The extension is loaded from dist/. -->
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: #fff; }
+    body {
+      font: 19px/1.7 Georgia, "Iowan Old Style", "Times New Roman", serif;
+      color: #17181c;
+      -webkit-font-smoothing: antialiased;
+    }
+    .sans { font-family: ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 52px; padding: 0 40px;
+      border-bottom: 1px solid #ececf0;
+    }
+    .wordmark { font: 600 15px/1 ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif; }
+    nav {
+      display: flex; gap: 22px;
+      font: 13px/1 ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif;
+      color: #8a8f98;
+    }
+    main { max-width: 720px; margin: 0 auto; padding: 32px 0 72px; }
+    .eyebrow {
+      font: 600 11px/1 ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif;
+      letter-spacing: 0.14em; text-transform: uppercase; color: #9095a0;
+    }
+    h1 { font-size: 40px; line-height: 1.1; letter-spacing: -0.015em; margin: 12px 0 8px; }
+    .dek {
+      font: 19px/1.45 ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif;
+      color: #5b616b; margin: 0 0 22px;
+    }
+    p { margin: 0 0 22px; }
+    .reply {
+      margin-top: 460px; padding-top: 28px; border-top: 1px solid #ececf0;
+      font-family: ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif;
+    }
+    .reply h2 { font-size: 22px; letter-spacing: -0.01em; margin: 8px 0 4px; }
+    .reply-note { color: #6b717b; font-size: 14px; margin: 0 0 14px; }
+    #reply-box {
+      width: 100%; min-height: 138px; resize: vertical; padding: 14px 16px;
+      border: 1px solid #d8dbe0; border-radius: 10px; background: #fff;
+      color: #17181c; font: 16px/1.6 Georgia, "Times New Roman", serif;
+    }
+    #reply-box:focus { outline: 2px solid rgba(26, 115, 232, 0.35); outline-offset: 1px; }
+    .site-foot {
+      display: flex; justify-content: space-between;
+      margin-top: 520px; padding: 28px 40px; border-top: 1px solid #ececf0;
+      color: #8a8f98; font: 13px/1.4 ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif;
+    }
+  </style>
+</head>
+<body>
+  <header class="sans">
+    <div class="wordmark">Fieldnotes</div>
+    <nav><span>Essays</span><span>Notebook</span><span>About</span></nav>
+  </header>
+
+  <main>
+    <article>
+      <div class="eyebrow">The Long Read</div>
+      <h1>The Quiet Hour</h1>
+      <p class="dek">On attention, and why the problem was never willpower.</p>
+      <p>A short note on attention and the shape of a day.</p>
+      <p id="translate-target">But the trouble with the attention economy is not that it gives us too little to
+        look at; it is that it never lets us look at any one thing for long enough to understand it.</p>
+    </article>
+
+    <section class="reply" id="reply">
+      <div class="eyebrow">Comments</div>
+      <h2>Join the discussion</h2>
+      <p class="reply-note">Add a reply to “The Quiet Hour”.</p>
+      <textarea id="reply-box" rows="5" aria-label="Reply" placeholder="Write a reply…">Every few months a new app promises to give you your attention back. It counts your minutes, blocks your feeds, and tells you, at the end of the week, how much of your life you spent looking at things you did not choose.</textarea>
+    </section>
+  </main>
+  <footer class="site-foot"><span>Fieldnotes</span><span>© 2026</span></footer>
+</body>
+</html>
