@@ -51,14 +51,22 @@ Nudge is a browser-extension assistant for reading and writing on web pages. Whe
 
 #### Permission justification
 
+页面有两个字段，各限 1000 字符，分别填：
+
+##### storage justification
+
 ```text
-storage — Stores the user's API key, configured endpoint, model name, and privacy-consent version locally. It does not store browsing history or analytics.
+Persists the user's API key, configured API endpoint, model name, and privacy-consent version locally in chrome.storage.local. Required so these settings and the consent choice survive browser restarts. It does not store browsing history, analytics, or page content.
+```
 
-https://api.deepseek.com/* — Required host permission for the default DeepSeek API endpoint. This is where user-initiated requests send the selected/edited text and nearby context to generate translations, rewrites, and drafts.
+##### Host permission justification
 
-optional_host_permissions (https://*/*, http://localhost/*, http://127.0.0.1/*) — Requested only when the user saves a custom OpenAI-compatible endpoint. Remote endpoints must be HTTPS; plain HTTP is limited to loopback addresses for local model servers such as Ollama. The permission is granted per origin at the moment the user saves settings.
+```text
+https://api.deepseek.com/* is the default AI endpoint; user-initiated requests send selected or edited text and nearby context there to generate translations, rewrites, and drafts.
 
-Content script on http://*/* and https://*/* — Required to show the selection/caret toolbar on arbitrary web pages where the user wants to translate, polish, or write. The script reads the selection or nearby context only when the user selects text or focuses an editable field; it does not send anything until the user clicks an action. It is not injected into browser-internal pages, PDFs, extension pages, or iframes (all_frames is false).
+optional_host_permissions (https://*/*, http://localhost/*, http://127.0.0.1/*) are requested per origin only when the user saves a custom OpenAI-compatible endpoint. Remote endpoints must be HTTPS; plain HTTP is limited to loopback addresses for local model servers such as Ollama.
+
+content_scripts matches http://*/* and https://*/* are required to detect selections and editable fields on arbitrary web pages and show the selection/caret toolbar locally. No data is sent until the user clicks an action. It is not injected into browser-internal pages, PDFs, extension pages, or iframes (all_frames is false).
 ```
 
 #### Are you using remote code?
